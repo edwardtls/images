@@ -13,7 +13,14 @@ RUN apt-get update \
     && groupadd --gid 10001 gitops \
     && useradd --uid 10001 --gid 10001 --create-home --shell /bin/bash gitops \
     && install -d -o gitops -g gitops /workspace
-COPY --from=downloads /out/ /usr/local/bin/
+# Keep compressed layers small enough for the registry ingress upload timeout.
+COPY --from=downloads /out/oc /out/kubectl /usr/local/bin/
+COPY --from=downloads /out/argocd /usr/local/bin/
+COPY --from=downloads /out/argocd-prod /usr/local/bin/
+COPY --from=downloads /out/vault /usr/local/bin/
+COPY --from=downloads /out/helm /out/kustomize /out/kubeseal /usr/local/bin/
+COPY --from=downloads /out/yq /out/kubeconform /out/shellcheck /usr/local/bin/
+COPY --from=downloads /out/sops /out/age /out/age-keygen /usr/local/bin/
 COPY --chmod=0755 smoke.sh /usr/local/bin/gitops-toolbox-smoke
 LABEL org.opencontainers.image.title="GitOps Toolbox" \
       org.opencontainers.image.source="https://git.apps.d00s.org/infra/images"
