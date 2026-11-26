@@ -1,0 +1,27 @@
+# architecture command format archive-member sha256 upstream-url
+amd64 age tar age/age,age/age-keygen bdc69c09cbdd6cf8b1f333d372a1f58247b3a33146406333e30c0f26e8f51377 https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-linux-amd64.tar.gz
+amd64 argocd binary - e9b7c3f5316b8546bdd499dfb8d874e413a5e3605899a55ec2ce0b668a3e2801 https://github.com/argoproj/argo-cd/releases/download/v3.5.7/argocd-linux-amd64
+amd64 argocd-prod binary - 46d2fc941071f0a0c36326a67a431d34b1479e1a24737f7b367abc93968beadc https://github.com/argoproj/argo-cd/releases/download/v3.6.1/argocd-linux-amd64
+amd64 helm tar linux-amd64/helm 896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea https://get.helm.sh/helm-v3.22.1-linux-amd64.tar.gz
+amd64 kubeconform tar kubeconform 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883 https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+amd64 kubectl binary - c04487523e7aa7d1493f7808174c899db93d7a9cf57531420cd76b9bd415f8f4 https://dl.k8s.io/release/v1.37.2/bin/linux/amd64/kubectl
+amd64 kubeseal tar kubeseal 666b5db6788ad1dedb56e2d97064e1cc3779aa77bbd6f4b56b62beeb1941ed79 https://github.com/bitnami/sealed-secrets/releases/download/v0.41.2/kubeseal-0.41.2-linux-amd64.tar.gz
+amd64 kustomize tar kustomize cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61 https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/v5.8.3/kustomize_v5.8.3_linux_amd64.tar.gz
+amd64 oc tar oc b7c53f81d8847bca53cff4a7c80ff148a2e182e3d5b9817662a263e909db76f2 https://mirror.openshift.com/pub/openshift-v4/clients/ocp/5.0.0/openshift-client-linux-5.0.0.tar.gz
+amd64 shellcheck tar shellcheck-v0.11.0/shellcheck 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198 https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz
+amd64 sops binary - e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64
+amd64 vault zip vault 5700edf139113609962fe371af7d2a53de8ecb720d545dc39b43de204515d3c4 https://releases.hashicorp.com/vault/2.2.2/vault_2.2.2_linux_amd64.zip
+amd64 yq binary - 129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973 https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64
+arm64 age tar age/age,age/age-keygen c6878a324421b69e3e20b00ba17c04bc5c6dab0030cfe55bf8f68fa8d9e9093a https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-linux-arm64.tar.gz
+arm64 argocd binary - 6310acfc44f2b492b5cdb5352c86f11a42d35895b3bd522d0f4fa9df4e9ad314 https://github.com/argoproj/argo-cd/releases/download/v3.5.7/argocd-linux-arm64
+arm64 argocd-prod binary - 6636e9183de7dba666b673a417986e7ff54dbadd948b2f9f6c83bcf7d33ebb94 https://github.com/argoproj/argo-cd/releases/download/v3.6.1/argocd-linux-arm64
+arm64 helm tar linux-arm64/helm 4c29e286b279d170fa048ddfc3e4e83dcd069ca9c52102766ba672d7149e694d https://get.helm.sh/helm-v3.22.1-linux-arm64.tar.gz
+arm64 kubeconform tar kubeconform 1f53fc8e81258197a35e8603054162a5af1de8c5af13746c71ab680d9534ed87 https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-arm64.tar.gz
+arm64 kubectl binary - fcc16f63186659d9722014b7e02d5fdd2d4e669cb8c0ab66365d7d3b8ba03509 https://dl.k8s.io/release/v1.37.2/bin/linux/arm64/kubectl
+arm64 kubeseal tar kubeseal 8a73c0b252f6c0e8752a7a749da51f55a6e99dc5603e3bd29ed3c00ff9e82db2 https://github.com/bitnami/sealed-secrets/releases/download/v0.41.2/kubeseal-0.41.2-linux-arm64.tar.gz
+arm64 kustomize tar kustomize 9867b76482cfc6d25b546abc1d2b5a32bd137505aba640649b4b378f64f6d68f https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/v5.8.3/kustomize_v5.8.3_linux_arm64.tar.gz
+arm64 oc tar oc 3f4d5f9f76cb2deb8a2e6dac1e187685e3ad7b0f332387b48a6a92777d4da57b https://mirror.openshift.com/pub/openshift-v4/clients/ocp/5.0.0/openshift-client-linux-arm64-5.0.0.tar.gz
+arm64 shellcheck tar shellcheck-v0.11.0/shellcheck 12b331c1d2db6b9eb13cfca64306b1b157a86eb69db83023e261eaa7e7c14588 https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.aarch64.tar.xz
+arm64 sops binary - 53b0abacd38ef1b12a66d6c100956691b9cefce018d91f81e73ddf7438b94d77 https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.arm64
+arm64 vault zip vault 78634c8672601ad1ca9b27f24e76c54224d12521c59ece957ab8d23976ddca12 https://releases.hashicorp.com/vault/2.2.2/vault_2.2.2_linux_arm64.zip
+arm64 yq binary - 89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67 https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_arm64

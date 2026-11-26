@@ -1,0 +1,61 @@
+name: Build GitOps toolbox
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - gitops-toolbox/**
+      - .forgejo/workflows/gitops-toolbox.yaml
+  schedule:
+    - cron: '43 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gitops-toolbox
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: forgejo-build
+    timeout-minutes: 45
+    steps:
+      - name: Check out source from internal Forgejo
+        shell: bash
+        env:
+          ACTIONS_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          auth="$(printf 'x-access-token:%s' "$ACTIONS_TOKEN" | base64 | tr -d '\n')"
+          git init .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git -c "http.extraHeader=Authorization: Basic ${auth}" \
+            fetch --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+
+      - name: Build and smoke-test both architectures
+        shell: bash
+        env:
+          IMAGE: harbor.apps.d00s.org/d00s/gitops-toolbox
+        run: |
+          set -euo pipefail
+          tag="$(date -u +%Y%m%d)-${GITHUB_SHA:0:12}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT:-1}"
+          metadata="${RUNNER_TEMP}/gitops-toolbox-metadata.json"
+          /opt/buildkit/bin/buildctl build \
+            --frontend dockerfile.v0 \
+            --local context=gitops-toolbox \
+            --local dockerfile=gitops-toolbox \
+            --opt filename=Containerfile \
+            --opt platform=linux/amd64,linux/arm64 \
+            --no-cache \
+            --opt attest:provenance=mode=max \
+            --opt attest:sbom= \
+            --metadata-file "$metadata" \
+            --output "type=image,name=${IMAGE}:${tag},push=true,oci-mediatypes=true"
+          digest="$(jq -er '."containerimage.digest"' "$metadata")"
+          printf 'Candidate: `%s:%s@%s`\n\n' "$IMAGE" "$tag" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          node gitops-toolbox/promote-nightly.mjs "$digest"
+          printf 'Nightly: `%s:nightly@%s`\n' "$IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"

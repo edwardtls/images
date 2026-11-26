@@ -1,0 +1,24 @@
+ARG BASE_IMAGE=docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM --platform=$BUILDPLATFORM ${BASE_IMAGE} AS downloads
+ARG TARGETARCH
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip xz-utils
+COPY tools.lock install-tools.sh /build/
+RUN /bin/bash /build/install-tools.sh "${TARGETARCH}" /build/tools.lock /out
+
+FROM ${BASE_IMAGE}
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends bash ca-certificates curl git jq less openssh-client skopeo \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 gitops \
+    && useradd --uid 10001 --gid 10001 --create-home --shell /bin/bash gitops \
+    && install -d -o gitops -g gitops /workspace
+COPY --from=downloads /out/ /usr/local/bin/
+COPY --chmod=0755 smoke.sh /usr/local/bin/gitops-toolbox-smoke
+LABEL org.opencontainers.image.title="GitOps Toolbox" \
+      org.opencontainers.image.source="https://git.apps.d00s.org/infra/images"
+ENV HOME=/home/gitops
+WORKDIR /workspace
+USER 10001:10001
+RUN gitops-toolbox-smoke
+CMD ["bash"]
