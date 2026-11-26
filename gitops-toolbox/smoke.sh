@@ -10,6 +10,7 @@ kustomize version
 kubeseal --version
 vault version
 git --version
+ssh -V
 jq --version
 yq --version
 shellcheck --version

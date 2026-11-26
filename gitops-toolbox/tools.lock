@@ -1,5 +1,5 @@
 # architecture command format archive-member sha256 upstream-url
-amd64 age tar age/age,age/age-keygen bdc69c09cbdd6cf8b1f333d372a1f58247b3a33146406333e30c0f26e8f51377 https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-linux-amd64.tar.gz
+amd64 age tar age/age,age/age-keygen cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10 https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
 amd64 argocd binary - e9b7c3f5316b8546bdd499dfb8d874e413a5e3605899a55ec2ce0b668a3e2801 https://github.com/argoproj/argo-cd/releases/download/v3.5.7/argocd-linux-amd64
 amd64 argocd-prod binary - 46d2fc941071f0a0c36326a67a431d34b1479e1a24737f7b367abc93968beadc https://github.com/argoproj/argo-cd/releases/download/v3.6.1/argocd-linux-amd64
 amd64 helm tar linux-amd64/helm 896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea https://get.helm.sh/helm-v3.22.1-linux-amd64.tar.gz
@@ -12,7 +12,7 @@ amd64 shellcheck tar shellcheck-v0.11.0/shellcheck 8c3be12b05d5c177a04c29e3c78ce
 amd64 sops binary - e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64
 amd64 vault zip vault 5700edf139113609962fe371af7d2a53de8ecb720d545dc39b43de204515d3c4 https://releases.hashicorp.com/vault/2.2.2/vault_2.2.2_linux_amd64.zip
 amd64 yq binary - 129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973 https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64
-arm64 age tar age/age,age/age-keygen c6878a324421b69e3e20b00ba17c04bc5c6dab0030cfe55bf8f68fa8d9e9093a https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-linux-arm64.tar.gz
+arm64 age tar age/age,age/age-keygen 6b8dc4333c53a5a57c9e5834e3a48f92605d7154014cd07269ff3327db5d37f4 https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-arm64.tar.gz
 arm64 argocd binary - 6310acfc44f2b492b5cdb5352c86f11a42d35895b3bd522d0f4fa9df4e9ad314 https://github.com/argoproj/argo-cd/releases/download/v3.5.7/argocd-linux-arm64
 arm64 argocd-prod binary - 6636e9183de7dba666b673a417986e7ff54dbadd948b2f9f6c83bcf7d33ebb94 https://github.com/argoproj/argo-cd/releases/download/v3.6.1/argocd-linux-arm64
 arm64 helm tar linux-arm64/helm 4c29e286b279d170fa048ddfc3e4e83dcd069ca9c52102766ba672d7149e694d https://get.helm.sh/helm-v3.22.1-linux-arm64.tar.gz
