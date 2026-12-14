@@ -62,7 +62,7 @@ jobs:
           - name: openldap
             context: openldap
             dockerfile: Dockerfile
-            version: 2.6.15
+            version: 2.6.16
             image: harbor.apps.d00s.org/d00s/openldap
           - name: backstage-factory
             context: backstage-factory
@@ -82,7 +82,7 @@ jobs:
           - name: forgejo-security
             context: forgejo-security
             dockerfile: Dockerfile
-            version: 15.0.12
+            version: 15.0.13
             image: harbor.apps.d00s.org/d00s/forgejo
     steps:
       - name: Check out source from internal Forgejo

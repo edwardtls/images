@@ -1,7 +1,7 @@
 FROM debian:13-slim AS builder
 
-ARG OPENLDAP_VERSION=2.6.15
-ARG OPENLDAP_SHA3_512=77627844339d7a23e80f24a1aa95cbd5c919d9b17066b1ab506322dc1787415817cf0509c7b4fe44670cc643ad61c19395b650f01802d6dd7f73e865dc70d97a
+ARG OPENLDAP_VERSION=2.6.16
+ARG OPENLDAP_SHA3_512=e160488ef0dc24beb5addfbdf7f0f65e08ddc3e73b54bc5f68f3488895a5681b3b82f983c53b20aed0a3de204a4f104bbdca8d5091e8eed76cb383207d5c7322
 
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
@@ -47,7 +47,7 @@ RUN apt-get update \
 
 FROM debian:13-slim
 
-ARG OPENLDAP_VERSION=2.6.15
+ARG OPENLDAP_VERSION=2.6.16
 
 LABEL org.opencontainers.image.source="https://git.apps.d00s.org/infra/images"
 LABEL org.opencontainers.image.description="Minimal non-root OpenLDAP ${OPENLDAP_VERSION} LTS runtime"

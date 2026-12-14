@@ -7,7 +7,6 @@ from unittest.mock import patch
 os.environ.setdefault("OIDC_ISSUER", "https://kc.example.test/realms/d00s")
 os.environ.setdefault("WORKER_IMAGE", "example.test/factory:test")
 os.environ.setdefault("SESSION_SECRET", "test-only")
-os.environ.setdefault("PORTAL_ASSET_VERSION", "test-revision")
 
 from app.main import app
 from app.security import ADMIN_GROUP
@@ -96,7 +95,8 @@ class WorkspaceTests(unittest.TestCase):
 
     def test_static_assets_are_revisioned_to_prevent_stale_platform_code(self):
         self.login([ADMIN_GROUP])
-        page = self.client.get("/build", base_url=BASE).get_data(as_text=True)
+        with patch.dict(app.jinja_env.globals, asset_version="test-revision"):
+            page = self.client.get("/build", base_url=BASE).get_data(as_text=True)
         for asset in ("app.css", "lifecycle.css", "cluster.css", "app.js"):
             self.assertIn(f"/static/{asset}?v=test-revision", page)
 
