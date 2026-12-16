@@ -5,13 +5,8 @@ ARG VCS_REF
 
 USER root
 
-# Refresh the OpenSSH client packages from the upstream image's Alpine
-# branch without replacing Forgejo or its entrypoint.
-RUN apk upgrade --no-cache \
-      openssh-client-common \
-      openssh-client-default \
-      openssh-keygen \
-    && apk audit --no-cache
+# Refresh every runtime package on the pinned base image’s Alpine branch.
+RUN apk upgrade --no-cache && apk audit --no-cache
 
 LABEL org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.revision="${VCS_REF}" \

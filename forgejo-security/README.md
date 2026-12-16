@@ -2,8 +2,7 @@
 
 This image is a deliberately small derivative of the pinned upstream Forgejo
 rootless image. It keeps Forgejo, its entrypoint and its non-root runtime
-unchanged and upgrades only Alpine runtime packages for which a security fix
-is available before the next Forgejo release.
+unchanged and installs all package updates available on its Alpine branch.
 
 The OpenSSH client package refresh keeps the fix for CVE-2026-123158.
 The upstream Forgejo 15.0.13 binary includes
