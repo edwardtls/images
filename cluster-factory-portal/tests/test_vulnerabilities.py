@@ -141,5 +141,36 @@ class VulnerabilityImportTests(unittest.TestCase):
         self.assertFalse(any("DELETE" in str(call) for call in connection.execute.call_args_list))
 
 
+
+
+class ScanHistoryTests(unittest.TestCase):
+    def test_count_active_like_dashboard(self):
+        counts = vulnerabilities._counts({
+            "systems": [{"status": "ok"}, {"status": "failed"}],
+            "vulnerabilities": [
+                {"severity": "Critical", "kev": True},
+                {"severity": "High", "fixable": True},
+                {"severity": "Low"},
+                {"severity": "Critical", "fixable": True, "kev": True, "not_applicable": True},
+            ]})
+        self.assertEqual(counts, {"total": 4, "active": 3, "urgent": 2, "kev": 1,
+                                  "fixable": 1, "failed": 1, "systems": 2})
+
+    def test_zero_findings_is_a_real_point(self):
+        self.assertEqual(vulnerabilities._counts(json.loads(OVERVIEW))["total"], 0)
+
+    def test_seed_an_existing_report_when_no_new_scan(self):
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        report = json.loads(OVERVIEW)
+        connection.execute.return_value.fetchone.side_effect = [
+            None, (report,), (report["generated_at"],)]
+        with patch("app.vulnerabilities.edge_security._command", return_value=report), \
+                patch("app.vulnerabilities.security_store._connect", return_value=connection), \
+                patch("app.vulnerabilities._record") as record:
+            vulnerabilities.collect()
+        record.assert_called_once_with(connection, report)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -14,4 +14,4 @@
 <p class="note">Severity comes from the distribution or advisory that published the vulnerability. “Known exploited” means it is on the CISA list of vulnerabilities exploited in the wild; EPSS is the estimated chance of exploitation in the next 30 days. Container image software is read once per image digest.</p>
 </div>{% endif %}
 {% endblock %}
-{% block scripts %}{% if admin %}<script src="/static/vulns.js" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if admin %}<script src="/static/vulns.js?v={{ asset_version }}" defer></script>{% endif %}{% endblock %}
