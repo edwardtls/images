@@ -52,7 +52,7 @@ jobs:
           - name: forgejo-runner
             context: forgejo-runner
             dockerfile: Dockerfile
-            version: 13.2.2
+            version: 13.3.0
             image: harbor.apps.d00s.org/d00s/forgejo-runner
           - name: cluster-factory-portal
             context: cluster-factory-portal
@@ -82,7 +82,7 @@ jobs:
           - name: forgejo-security
             context: forgejo-security
             dockerfile: Dockerfile
-            version: 15.0.13
+            version: 15.0.14
             image: harbor.apps.d00s.org/d00s/forgejo
     steps:
       - name: Check out source from internal Forgejo
