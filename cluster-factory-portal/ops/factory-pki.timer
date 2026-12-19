@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh Factory certificate inventory every 15 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+Unit=factory-pki.service
+
+[Install]
+WantedBy=timers.target

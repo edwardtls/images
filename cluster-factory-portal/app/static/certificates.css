@@ -1,0 +1,32 @@
+.pki {font-size:14px; margin-bottom:3rem}
+.pki-meta,.pki small {color:#465862;font-size:13px}
+.pki [role=alert] {background:#ffe5cf;padding:1rem;border-left:4px solid #ad451d}
+.pki-counts,.pki-plan,.pki-tools,.pki-grid {display:grid;gap:1rem;align-items:center}
+.pki-counts {grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid var(--line);padding:1.3rem}
+.pki-counts strong {display:block;font-size:2rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.pki-plan {grid-template-columns:1fr 1fr;padding:1.3rem;background:var(--navy);color:#e1eeef}
+.pki-plan .eyebrow {color:var(--mint)}
+.pki-plan strong {display:block;color:white;font-size:1.15rem;margin:.3rem 0}
+.pki-tools {grid-template-columns:1.5fr repeat(4,1fr);gap:.6rem;margin-top:1.6rem}
+.pki-tools>* {min-width:0;width:100%;padding:.65rem;background:white;color:var(--ink);border:1px solid var(--line);font:inherit}
+.pki-grid {grid-template-columns:1.5fr 1fr 1.15fr 1.15fr 1fr;padding:.9rem 1rem .9rem 2rem}
+.pki-labels {font-weight:700;font-size:13px;background:#e4e3da}
+.pki details {background:white;border-bottom:1px solid var(--line);margin:0;padding:0}
+.pki summary {position:relative;cursor:pointer;font-variant-numeric:tabular-nums;list-style:none}
+.pki summary::-webkit-details-marker {display:none}
+.pki summary::before {content:'›';position:absolute;left:.75rem;font-size:20px}
+.pki details[open] summary::before {transform:rotate(90deg)}
+.pki summary:hover,.pki details[open] {background:#effaf7}
+.pki small {display:block}
+.pki small.pki-mobile {display:none}
+.pki-state {display:inline-block;background:#d7f2e9;color:#125443;font-size:12px;padding:.2rem .65rem;border-radius:20px}
+.pki-state.warn {color:#873415;background:#ffe5cf}
+.pki-info {padding:0 2rem 1.25rem;line-height:1.9}
+@media(max-width:950px){
+  .pki-grid,.pki-counts,.pki-tools {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pki-tools input {grid-column:1/-1}
+  .pki-labels {display:none}
+  .pki small.pki-mobile {display:block;font-weight:bold}
+  .pki-plan {grid-template-columns:1fr}
+  .pki .pki-grid {padding-left:1.7rem;gap:.65rem}
+}

@@ -1,0 +1,15 @@
+[Unit]
+Description=Publish Factory public certificate metadata
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=KUBECONFIG=/root/.kube/config
+ExecStart=/usr/bin/python3 /usr/local/libexec/factory-public-certificates.py
+TimeoutStartSec=150
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=-/root/.kube/cache
+InaccessiblePaths=-/etc/letsencrypt/accounts -/etc/letsencrypt/keys

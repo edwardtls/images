@@ -1,0 +1,5 @@
+# Factory certificate inventory
+
+On Atlantis, install public_certificates.py as /usr/local/libexec/factory-public-certificates.py (root owned, 0755) and the two factory-pki units under /etc/systemd/system (0644). Requires system Python with cryptography 43+, kubectl, and the Atlantis root kubeconfig. Verify the pinned cluster UID and context before deployment. Run the script with --preview to inspect metadata without publishing. Run systemctl daemon-reload, systemctl start factory-pki.service and systemctl enable --now factory-pki.timer.
+
+The timer updates factory/cluster-factory-public-certificates every 15 minutes. A failed collection leaves the last snapshot in place. Check journalctl -u factory-pki.service if older than an hour. Only public leaf metadata, issuer names, Certbot method, timer status and dates are published. No renewal is triggered. Historical validity starts come from Certbot archives and the last 12 previously observed versions per retained resource. Recreating the ConfigMap loses observed history. No endpoint probing or external CA account enumeration is performed.

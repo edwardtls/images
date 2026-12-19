@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Certificates &amp; PKI · Factory{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/certificates.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<section class="page-head"><div><div class="eyebrow">Security · TLS inventory</div>
+<h1>Certificates &amp; PKI</h1>
+<p>Atlantis and the main Kubernetes cluster · All times UTC</p></div></section>
+<nav class="security-tabs" aria-label="Security views">
+  <a href="/security?view=edge">Edge defence</a><a href="/security?view=mcp">MCP honeypot</a>
+  <a href="/security/vulnerabilities">Vulnerabilities</a>
+  <a href="/security/certificates" class="active" aria-current="page">Certificates &amp; PKI</a>
+</nav>
+<div class="pki">
+{% set i = inventory %}
+{% if not i %}<p role="alert">Certificate inventory unavailable. Check the Factory collector on Atlantis.</p>
+{% else %}
+<p class="pki-meta">Snapshot {{ stamp(i.observed) }} · Collected every 15 minutes · <a href="/security/certificates">Refresh</a></p>
+{% if i.stale %}<p role="alert">Stale snapshot. Check factory-pki.timer on Atlantis before relying on these renewal dates.</p>{% endif %}
+{% if not i.timer_ok %}<p role="alert">Check Certbot on Atlantis. The timer or last renewal check needs attention.</p>{% endif %}
+<div class="pki-counts">
+{% for n,label in [(i.managed,"Managed"),(i.attention,"Managed needing review"),(i.soon,"Expiring in 30 days"),(i.unmanaged,"Without renewal config")] %}
+<div><strong>{{ n }}</strong>{{ label }}</div>
+{% endfor %}
+</div>
+<div class="pki-plan">
+<div><div class="eyebrow">Next renewal window</div>
+{% if i.next_row %}<strong>{{ i.next_row.names[0] }}</strong>{{ stamp(i.next_row.trigger) }} · {{ i.next_row.owner }}{% if i.next_row.owner == 'Certbot' %} estimate{% endif %}
+{% else %}No upcoming window reported{% endif %}</div>
+<div><div class="eyebrow">Atlantis · certbot.timer · {{ i.timer }}</div>
+<strong>Next check {{ stamp(i.upcoming) }}</strong>Last check {{ stamp(i.last) }} · {{ i.result }}</div>
+</div>
+<p>cert-manager reports its scheduled renewal time. Certbot checks eligibility on each timer run. Its estimated window starts with one third of the lifetime left, or half for certificates under ten days.</p>
+<div class="pki-tools">
+<input type="search" placeholder="Find a domain or issuer" aria-label="Find a domain or issuer" id="pki-query">
+<select id="pki-owner" aria-label="Manager"><option value="">All managers</option><option>cert-manager</option><option>Certbot</option></select>
+<select id="pki-ca" aria-label="Authority"><option value="">All authorities</option>{% for ca in i.authorities %}<option>{{ ca }}</option>{% endfor %}</select>
+<select id="pki-filter" aria-label="Status"><option value="">All statuses</option><option value="review">Managed needing review</option><option value="soon">Expiring in 30 days</option><option value="unmanaged">Unmanaged</option><option value="expired">Expired</option></select>
+<select id="pki-sort" aria-label="Sort by"><option value="index">Review first</option><option value="expiry">Earliest expiry</option><option value="renew">Earliest renewal</option></select>
+</div>
+<p class="pki-meta" id="pki-total" aria-live="polite">{{ i.rows|length }} records · Expand a record for details</p>
+<div class="pki-grid pki-labels" aria-hidden="true"><span>Domain / authority</span><span>Manager</span><span>Renewal window</span><span>Expires</span><span>Status</span></div>
+<div id="pki-list">
+{% for r in i.rows %}
+<details data-owner="{{ r.owner }}" data-ca="{{ r.authority }}" data-index="{{ loop.index }}" data-expiry="{{ r.end or 0 }}" data-renew="{{ r.trigger or 0 }}"
+ data-tags="{{ 'unmanaged' if not r.managed else 'review' if r.attention else '' }} {{ 'expired' if r.state == 'Expired' else '' }} {{ 'soon' if r.managed and r.days and 0 < r.days <= 30 else '' }}">
+<summary class="pki-grid">
+<span><b>{{ r.names[0] }}</b>{% if r.names|length > 1 %} +{{ r.names|length - 1 }}{% endif %}<small>{{ r.authority }}</small></span>
+<span>{{ r.owner }}<small>{{ r.method }}</small></span>
+<span><small class="pki-mobile">Renewal window</small>{{ stamp(r.trigger) }}{% if r.owner == "Certbot" and r.trigger %}<small>Estimated</small>{% endif %}</span>
+<span><small class="pki-mobile">Expiry</small>{{ stamp(r.end) }}{% if r.end and r.days > 0 %}<small>{{ r.days }} days left</small>{% endif %}</span>
+<span><b class="pki-state {{ 'warn' if r.attention else '' }}">{{ r.state }}</b></span>
+</summary>
+<div class="pki-info">
+<b>DNS names</b> {{ r.names|join(', ') }}<br>
+<b>Source</b> {{ r.location }}{% if r.revision %} · Revision {{ r.revision }}{% endif %}<br>
+<b>Valid from</b> {{ stamp(r.start) }}
+{% if r.override %}<br>Configured renewal interval {{ r.override }}{% endif %}
+{% if not r.managed %}<br>No renewal configuration found. This is a local copy. Its use by a live endpoint is unverified.{% endif %}
+{% if r.history %}<br><b>Previous validity start dates</b> {% for t in r.history %}{{ stamp(t) }}{{ ' / ' if not loop.last }}{% endfor %}{% endif %}
+</div></details>
+{% endfor %}
+</div>
+<p>Coverage includes Certbot on Atlantis and ACME issuers in the main cluster. Separate managers can cover the same name. Private PKI, disposable clusters and certificates issued elsewhere are outside this inventory.</p>
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/certificates.js?v={{ asset_version }}" defer></script>{% endblock %}

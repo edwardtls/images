@@ -25,7 +25,7 @@ from flask import (Flask, Response, abort, redirect, render_template, request,
                    session, stream_with_context)
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from . import (ai_control, device_egress, device_egress_store, documentation, edge_security, kube, ps5_reports,
+from . import (certificates, ai_control, device_egress, device_egress_store, documentation, edge_security, kube, ps5_reports,
                security_store, vulnerabilities)
 from .lifecycle import lifecycle_history
 from .security import (SessionExpired, can_manage_clusters, can_view_security, client_ip,
@@ -857,6 +857,12 @@ def mcp_security_latest():
 
 
 VULNERABILITY_VIEWS = {"systems": "system", "vulnerabilities": "vulnerability"}
+
+
+@app.get("/security/certificates")
+def certificate_dashboard():
+    require_admin()
+    return page("certificates.html", inventory=certificates.dashboard(), stamp=certificates.stamp)
 
 
 @app.get("/security/vulnerabilities")
