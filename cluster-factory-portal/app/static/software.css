@@ -1,0 +1,15 @@
+.versions{--line:color-mix(in srgb,currentColor 19%,transparent);margin:1.6rem 0 3rem}
+.v-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem}
+.v-stats div,.v-filters,.v-table{border:1px solid var(--line);border-radius:12px;padding:1rem}
+.v-stats strong{display:block;font-size:1.8rem;font-variant-numeric:tabular-nums;margin-top:.4rem}
+.v-filters,.v-page{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin:1.25rem 0}
+.v-filters{align-items:end}.v-filters label{display:grid;gap:.45rem;min-width:0}
+.v-filters label:first-child{flex:1 1 270px}.v-filters input,.v-filters select{max-width:100%;min-height:2.4rem}
+.v-filters .v-changes{flex:1 1 100%;display:flex;align-items:center}.v-filters input[type=checkbox]{width:auto;margin:0}
+.v-page strong{margin-right:auto}.v-table{overflow:auto;padding:0}
+.v-table table{table-layout:fixed;width:100%;min-width:760px;text-align:left;border-collapse:collapse}
+.v-table td,.v-table th{vertical-align:top;padding:.85rem;overflow-wrap:anywhere;white-space:normal;border-bottom:1px solid var(--line)}
+.v-table th:first-child{width:16%}.v-table th:nth-child(2){width:20%}.v-table th:nth-child(3){width:36%}
+.v-table code,.v-table small{white-space:normal;overflow-wrap:anywhere}.v-table small{display:block;margin-top:.35rem;opacity:.8}
+.v-table tr:nth-child(even){background:color-mix(in srgb,currentColor 3%,transparent)}
+.versions [role=alert]{padding:.8rem;border-left:4px solid #d88a24}

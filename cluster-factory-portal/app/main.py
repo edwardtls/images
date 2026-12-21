@@ -1042,3 +1042,10 @@ def admin_policy():
         current.setdefault("user_overrides", {})[subject] = override
     kube.update_policy(current)
     return redirect("/admin", code=303)
+
+
+@app.get("/security/software")
+def software_dashboard():
+    require_admin()
+    from .software_inventory import dashboard
+    return page("software.html", inv=dashboard(request.args))

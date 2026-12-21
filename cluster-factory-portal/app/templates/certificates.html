@@ -8,12 +8,14 @@
 <nav class="security-tabs" aria-label="Security views">
   <a href="/security?view=edge">Edge defence</a><a href="/security?view=mcp">MCP honeypot</a>
   <a href="/security/vulnerabilities">Vulnerabilities</a>
+  <a href="/security/software">Software inventory</a>
   <a href="/security/certificates" class="active" aria-current="page">Certificates &amp; PKI</a>
 </nav>
 <div class="pki">
 {% set i = inventory %}
 {% if not i %}<p role="alert">Certificate inventory unavailable. Check the Factory collector on Atlantis.</p>
 {% else %}
+  <a href="/security/software">Software inventory</a>
 <p class="pki-meta">Snapshot {{ stamp(i.observed) }} · Collected every 15 minutes · <a href="/security/certificates">Refresh</a></p>
 {% if i.stale %}<p role="alert">Stale snapshot. Check factory-pki.timer on Atlantis before relying on these renewal dates.</p>{% endif %}
 {% if not i.timer_ok %}<p role="alert">Check Certbot on Atlantis. The timer or last renewal check needs attention.</p>{% endif %}
