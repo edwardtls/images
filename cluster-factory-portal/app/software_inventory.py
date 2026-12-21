@@ -42,7 +42,10 @@ def publish(data):
                 if pkg.get("name") and pkg.get("version"):
                     rows.add(("Image package",ref,str(pkg['name'])[:300],str(pkg['version'])[:300],str(pkg.get('type',''))[:100]))
         if refs-covered:
-            issues.append(f"{len(refs-covered)} image digests awaiting package data")
+            missing=sorted(refs-covered)
+            issues.append(f"{len(missing)} image digests without package data")
+            for ref in missing:
+                rows.add(("Package coverage",ref,"Image packages","No matching package data",""))
         for host,packages in db.execute("SELECT payload->>'name',payload->'software' FROM vuln_documents WHERE kind='system' AND payload->>'kind' IN ('host','Proxmox host','Proxmox VM')"):
             for pkg in packages or []:
                 if pkg.get('type') not in ('deb','rpm') and pkg.get('version') and pkg.get('name'):

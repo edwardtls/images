@@ -26,7 +26,7 @@
 {% if inv.prior %}<label class="v-changes"><input type="checkbox" name="changes" value="1" {% if inv.changed %}checked{% endif %}> Only new or changed observations since {{ inv.prior[1].strftime('%Y-%m-%d %H:%M') }} UTC</label>{% endif %}
 </form>
 <p>Running shows live containers. Init includes completed setup steps. Desired lists workload specifications. Cache and local images may be unused. A replacement pod counts as a new location.</p>
-<p>Host component and image package details come from the last Factory software data ({{ inv.source_at or 'unavailable' }}). Image packages require a matching digest. Search by digest to connect an image to its pods.</p>
+<p>Host component and image package details come from the last Factory software data ({{ inv.source_at or 'unavailable' }}). Image packages require a matching digest. Search by digest to connect an image to its pods. Select Package coverage to find images without package data.</p>
 <div class="v-page"><strong>{{ '{:,}'.format(inv.matches) }} results</strong><span>Page {{ inv.page }} of {{ inv.pages }}</span>
 {% for n,text in [(inv.page-1,'Previous'),(inv.page+1,'Next')] %}{% if 1 <= n <= inv.pages %}<a href="{{ url_for('software_dashboard', snapshot=inv.sid, page=n, q=inv.query, kind=inv.kind, changes=1 if inv.changed else 0) }}">{{ text }}</a>{% endif %}{% endfor %}</div>
 <div class="v-table"><table><thead><tr><th>Source</th><th>Component</th><th>Version or image</th><th>Where observed</th></tr></thead><tbody>
