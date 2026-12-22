@@ -22,9 +22,20 @@ CREATE TABLE IF NOT EXISTS software_versions(
 );
 """
 
+# Keep old snapshots intact but give every date the same inventory scope.
+OS_TYPES = ("deb", "rpm", "apk")
+LEGACY_LISTS = ("Debian package", "RPM", "APK", "Proxmox")
+VISIBLE = """kind <> ALL(%s) AND
+    (kind NOT IN ('Image package','Host component') OR lower(reference) <> ALL(%s))"""
+
+def visible(row):
+    return row[0] not in LEGACY_LISTS and (
+        row[0] not in ("Image package", "Host component") or row[4].lower() not in OS_TYPES
+    )
+
 def publish(data):
     at = dt.datetime.fromisoformat(data["at"])
-    rows = {tuple(r) for r in data["rows"]}
+    rows = {tuple(r) for r in data["rows"] if visible(r)}
     assert rows and all(len(r) == 5 and all(isinstance(s, str) and len(s)<=1024 for s in r) for r in rows)
     refs = {r[4] for r in rows if r[0] in ('Running','Init') and '@sha256:' in r[4]}
     issues = data['errors']
@@ -39,7 +50,7 @@ def publish(data):
                 continue
             covered.add(ref)
             for pkg in packages:
-                if pkg.get("name") and pkg.get("version"):
+                if (pkg.get("type") or "").lower() not in OS_TYPES and pkg.get("name") and pkg.get("version"):
                     rows.add(("Image package",ref,str(pkg['name'])[:300],str(pkg['version'])[:300],str(pkg.get('type',''))[:100]))
         if refs-covered:
             missing=sorted(refs-covered)
@@ -48,7 +59,7 @@ def publish(data):
                 rows.add(("Package coverage",ref,"Image packages","No matching package data",""))
         for host,packages in db.execute("SELECT payload->>'name',payload->'software' FROM vuln_documents WHERE kind='system' AND payload->>'kind' IN ('host','Proxmox host','Proxmox VM')"):
             for pkg in packages or []:
-                if pkg.get('type') not in ('deb','rpm') and pkg.get('version') and pkg.get('name'):
+                if (pkg.get('type') or '').lower() not in OS_TYPES and pkg.get('version') and pkg.get('name'):
                     rows.add(('Host component',host,str(pkg['name'])[:300],str(pkg['version'])[:300],str(pkg.get('type',''))[:100]))
         sid = db.execute("INSERT INTO software_snapshots(observed,issues,sources_at,count) VALUES(%s,%s,%s,%s) RETURNING id",
                          (at,Jsonb(issues),stamp[0] if stamp else None,len(rows))).fetchone()[0]
@@ -68,15 +79,18 @@ def dashboard(args):
         if not snaps:
             return None
         n=next((i for i,r in enumerate(snaps) if str(r[0])==args.get('snapshot')),0)
-        sid,at,issues,source_at,total=snaps[n]
+        sid,at,issues,source_at,_=snaps[n]
         prior=snaps[n+1] if n+1<len(snaps) else None
-        kinds=dict(db.execute("SELECT kind,count(*) FROM software_versions WHERE snapshot=%s GROUP BY kind ORDER BY kind",(sid,)).fetchall())
+        scope=[sid,list(LEGACY_LISTS),list(OS_TYPES)]
+        kinds=dict(db.execute("SELECT kind,count(*) FROM software_versions WHERE snapshot=%s AND "
+                              + VISIBLE + " GROUP BY kind ORDER BY kind",scope).fetchall())
+        total=sum(kinds.values())
         query=args.get('q','').strip()[:150]
         kind=args.get('kind','')
         page=max(1,min(100000,args.get('page',1,type=int)))
         changed=bool(prior and args.get('changes')=='1')
-        where=["v.snapshot=%s"]
-        params=[sid]
+        where=["v.snapshot=%s",VISIBLE]
+        params=scope.copy()
         if kind in kinds:
             where.append("v.kind=%s")
             params.append(kind)
