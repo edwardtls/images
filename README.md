@@ -41,7 +41,7 @@ and security details.
 
 ## OpenLDAP image
 
-`openldap/` builds OpenLDAP 2.6.15 LTS directly from the checksum-verified
+`openldap/` builds OpenLDAP 2.6.16 LTS directly from the checksum-verified
 upstream source release. It is a non-root runtime containing the modules used
 by the replicated Kubernetes directory. The image is published to the
 internal Harbor project as `harbor.apps.d00s.org/d00s/openldap` and Kubernetes

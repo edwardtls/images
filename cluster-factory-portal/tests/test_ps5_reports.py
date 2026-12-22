@@ -1,3 +1,4 @@
+import datetime as dt
 import json
 import os
 import subprocess
@@ -18,6 +19,9 @@ MARKDOWN = "# PS5 network report — 2026-11-10\n\n| Count | Name |\n| ---: | --
 
 class Ps5ReportTests(unittest.TestCase):
     def setUp(self):
+        now = dt.datetime(2026, 11, 11, 12, tzinfo=dt.timezone.utc)
+        clock = self.enterContext(patch("app.main.dt", wraps=dt))
+        clock.datetime.now.return_value = now
         # The PS5 report shares its page with Device routing; keep that pane offline.
         for target, value in (("app.main.device_egress.status", {"devices": [], "path": {}}),
                               ("app.main.device_egress_store.history", None)):

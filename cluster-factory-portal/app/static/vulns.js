@@ -88,6 +88,72 @@ const jump=items=>el('nav',{class:'vuln-jump','aria-label':'Jump to section'},el
 const anchor=(target,...children)=>el('section',{id:target,class:'vuln-anchor'},...children);
 const more=(shown,total,onMore)=>shown<total?el('button',{class:'secondary vuln-more',type:'button',onclick:onMore},`Show more (${total-shown} hidden)`):null;
 
+const seriesLabels={total:'All reported',active:'Active',urgent:'Critical + high',kev:'Known exploited',fixable:'Fix available'};
+let series='total',days=30;
+function trend(history){
+  if(!history?.length)return null;
+  const panel=el('section',{class:'scan-trend','aria-label':'Vulnerability history'});
+  const options=(label,choices,value,change)=>el('select',{'aria-label':label,onchange:e=>{change(e.target.value);draw()}},
+    ...Object.entries(choices).map(([v,name])=>el('option',{value:v,selected:String(value)===v},name)));
+  const stat=el('div',{class:'scan-stat'}),plot=el('div',{class:'scan-plot'}),caption=el('div',{class:'scan-caption'});
+  panel.append(el('div',{class:'scan-head'},el('h2',{},'Vulnerability trend'),
+    options('Finding category',seriesLabels,series,v=>series=v),
+    options('History window',{7:'7 days',30:'30 days',90:'90 days',all:'All scans'},days,v=>days=v)),stat,plot,caption);
+  const date=(p,time=false)=>new Date(p.at).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',
+    ...(time?{hour:'2-digit',minute:'2-digit'}:{})});
+  const svg=(tag,attrs)=>{
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+    return node;
+  };
+  function draw(){
+    const end=Date.parse(history.at(-1).at);
+    const points=history.filter(p=>p[series]!=null&&(days==='all'||end-Date.parse(p.at)<=Number(days)*86400000));
+    if(!points.length){stat.textContent='Awaiting the first scan with this breakdown.';plot.replaceChildren();caption.replaceChildren();return}
+    const last=points.length-1,values=points.map(p=>p[series]);
+    const start=Date.parse(points[0].at),min=Math.min(...values),max=Math.max(...values);
+    const pad=Math.max(1,Math.ceil((max-min)*.12)),low=Math.max(0,min-pad),high=max+pad;
+    const x=i=>last?1000*(Date.parse(points[i].at)-start)/(end-start||1):500;
+    const y=i=>100*(high-values[i])/(high-low);
+    const chart=svg('svg',{viewBox:'0 0 1000 100',preserveAspectRatio:'none','aria-hidden':'true'});
+    const line=points.map((_,i)=>[x(i),y(i)].join(',')).join(' ');
+    chart.append(svg('polyline',{points:line,fill:'none',stroke:'#12725f','stroke-width':2,'vector-effect':'non-scaling-stroke'}));
+    const marker=el('span',{class:'scan-marker'});
+    const track=el('div',{class:'scan-track'},chart,marker);
+    const cursor=el('input',{type:'range',min:0,max:last,value:last,step:1,'aria-label':'Inspect scan by date'});
+    function select(i){
+      const p=points[i],previous=points[i-1],delta=previous?values[i]-values[i-1]:0;
+      const change=!previous?'Baseline':p.failed||previous.failed?'Incomplete comparison':
+        delta===0?'No change':(delta>0?'+':'')+delta.toLocaleString()+' vs prior scan';
+      const detail=date(p,true)+' · '+p.systems+' systems'+(p.failed?' · '+p.failed+' failed':p.failed==null?' · coverage unverified':'');
+      stat.replaceChildren(el('strong',{},values[i].toLocaleString()),el('span',{class:p.failed||previous?.failed?'partial':delta>0?'up':delta<0?'down':''},change),el('small',{},detail));
+      marker.style.left=x(i)/10+'%';marker.style.top=y(i)+'%';
+      cursor.value=i;cursor.setAttribute('aria-valuetext',values[i]+' · '+detail);
+    }
+    cursor.addEventListener('input',()=>select(Number(cursor.value)));
+    track.addEventListener('pointermove',e=>{
+      const r=track.getBoundingClientRect(),at=(e.clientX-r.left)*1000/r.width;
+      select(points.reduce((best,_,i)=>Math.abs(x(i)-at)<Math.abs(x(best)-at)?i:best,0));
+    });
+    track.addEventListener('pointerleave',()=>{if(document.activeElement!==cursor)select(last)});
+    for(let i=0;i<points.length;i++){
+      if(points[i].failed){
+        const flag=el('span',{class:'scan-gap',title:'Incomplete scan'});
+        flag.style.left=x(i)/10+'%';track.append(flag);
+      }
+    }
+    track.append(cursor);
+    plot.replaceChildren(el('div',{class:'scan-axis'},el('span',{},high.toLocaleString()),el('span',{},low.toLocaleString())),track);
+    caption.replaceChildren(el('span',{},date(points[0])),el('span',{},last?points.length+' scans':'Next scan adds a comparison'),el('span',{},last?date(points[last]):''));
+    panel.lastChild.textContent=(series==='total'?'Includes items marked not applicable. ':'Active vulnerabilities only. ')+
+      (points.some(p=>p.failed)?'Orange marks incomplete scans. ':'')+'Counts can change with scan coverage.';
+    select(last);
+  }
+  panel.append(el('small',{class:'scan-note'}));
+  draw();
+  return panel;
+}
+
 function overview(report){
   const systems=report.systems||[],vulns=report.vulnerabilities||[];
   const activeVulns=vulns.filter(v=>!v.not_applicable),notApplicable=vulns.length-activeVulns.length;
@@ -155,7 +221,7 @@ function overview(report){
   const skipped=(report.skipped||[]).length?el('section',{id:'vuln-skipped',class:'panel vuln-skipped vuln-anchor'},el('h2',{},'Not scanned'),
     el('div',{class:'mini-list'},...report.skipped.map(s=>el('div',{},el('span',{},`${s.name} `,el('small',{class:'mono'},`${s.node}/${s.vmid}`)),el('span',{class:'muted'},s.reason))))):null;
 
-  root.replaceChildren(stamp(report),metrics,
+  root.replaceChildren(stamp(report),metrics,trend(report.history),
     jump([['vuln-list','Vulnerabilities',vulns.length],['vuln-hosts','Hosts and VMs',hosts.length],['vuln-pods','Pods and containers',pods.length],
       skipped?['vuln-skipped','Not scanned',report.skipped.length]:null]),
     vulns.length?list:el('section',{id:'vuln-list',class:'empty vuln-anchor'},'No known vulnerabilities in any scanned system. The systems and their software are listed below.'),

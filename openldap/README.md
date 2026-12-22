@@ -1,6 +1,6 @@
 # OpenLDAP image
 
-This image builds OpenLDAP 2.6.15 LTS from the upstream source archive and
+This image builds OpenLDAP 2.6.16 LTS from the upstream source archive and
 verifies the archive with its published SHA3-512 checksum. It includes the
 MDB backend, syncrepl provider, memberOf, password-policy, and Argon2 modules.
 

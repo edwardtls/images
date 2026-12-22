@@ -1,18 +1,12 @@
-FROM code.forgejo.org/forgejo/forgejo:15.0.12-rootless@sha256:b670d7724274e1d5c7801b76017b7267e6e5432aa4fe8bed49f781d09476b9dd
+FROM code.forgejo.org/forgejo/forgejo:15.0.14-rootless@sha256:76676e68161612c8e55fea0e85a6e7977ffd8896b997702e48b523f7a0eb4c51
 
 ARG BUILD_DATE
 ARG VCS_REF
 
 USER root
 
-# Forgejo 15.0.11 was published before Alpine shipped the OpenSSH fix for
-# CVE-2026-123158. Keep the upstream application and entrypoint unchanged and
-# update only the affected runtime packages from the same Alpine 3.23 branch.
-RUN apk upgrade --no-cache \
-      openssh-client-common \
-      openssh-client-default \
-      openssh-keygen \
-    && apk audit --no-cache
+# Refresh every runtime package on the pinned base image’s Alpine branch.
+RUN apk upgrade --no-cache && apk audit --no-cache
 
 LABEL org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.revision="${VCS_REF}" \

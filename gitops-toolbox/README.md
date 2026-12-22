@@ -7,7 +7,7 @@ Harbor scans both variants with Trivy. A failed scan or Critical finding holds
 the `nightly` tag at its previous digest.
 
 The `oc` CLI targets OpenShift 5.0.0. Use `argocd` for OpenShift GitOps
-(3.5.7) and `argocd-prod` for the production Argo CD (3.6.1). The standalone
+(3.5.12) and `argocd-prod` for the production Argo CD (3.6.6). The standalone
 `kubectl` targets the production Kubernetes minor version. Update upstream
 versions and SHA-256 values in `tools.lock` together, and review base image
 digest updates in the Containerfile. Each rebuild applies current Ubuntu
