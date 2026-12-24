@@ -1,0 +1,15 @@
+.directory-search { flex: 0 0 300px; }
+.directory-search label { display: block; font-size: 14px; font-weight: 650; }
+.directory-search input { box-sizing: border-box; width: 100%; margin-top: 6px; background: white; }
+#link-count { font: 600 14px ui-monospace, monospace; color: #286859; }
+.directory section { margin: 22px 0 40px; }
+.directory h2 { font-size: 23px; margin: 0 0 14px; }
+.directory-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,295px),1fr)); gap: 12px; }
+.directory-grid a { position: relative; padding: 18px 40px 18px 18px; border: 1px solid var(--line); border-radius: 12px; background: #fffefa; text-decoration: none; }
+.directory-grid a:hover, .directory-grid a:focus-visible { background: #f0fff9; border-color: #287a68; }
+.directory-grid strong { font-size: 17px; }
+.directory-grid span { display: inline-block; vertical-align: 2px; padding: 2px 7px; border-radius: 5px; background: #d7f3e8; color: #155347; font-size: 11px; }
+.directory-grid small { display: block; color: #455660; font-size: 14px; margin: 3px 0 12px; }
+.directory-grid code { color: #286859; font-size: 12px; background: none; padding: 0; }
+.directory-grid svg { width: 19px; position: absolute; top: 20px; right: 16px; color: #287a68; }
+@media (max-width: 900px) { .page-head { align-items: stretch; flex-direction: column; gap: 16px; } .directory-search { flex: auto; } }

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Useful links · Cluster Factory{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/links.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <div class="eyebrow">Service directory</div>
+    <h1>Useful links</h1>
+    <p>Links open in a new tab. Internal tools require the management LAN or US Wi-Fi.</p>
+  </div>
+  <div class="directory-search" hidden>
+    <label for="link-search">Find a service</label>
+    <input id="link-search" type="search" placeholder="Search by name or hostname" autocomplete="off">
+  </div>
+</section>
+<div class="directory">
+  <div role="status" id="link-count">{{ total }} links</div>
+  {% for title, items in groups %}
+  <section aria-labelledby="group-{{ loop.index }}">
+    <h2 id="group-{{ loop.index }}">{{ title }}</h2>
+    <div class="directory-grid">
+      {% for name, destination, description in items %}
+      {% set host, _, path = destination.partition('/') %}
+      <a href="https://{{ host }}.apps.d00s.org/{{ path }}" target="_blank" rel="noopener noreferrer">
+        <strong>{{ name }}{% if host in ('qbittorrent', 'prowlarr') %} <span>Internal</span>{% endif %}</strong>
+        <small>{{ description }}</small>
+        <code>{{ host }}.apps.d00s.org</code>
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 15 15 5M5 5h10v10"/></svg>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/links.js?v={{ asset_version }}" defer></script>{% endblock %}

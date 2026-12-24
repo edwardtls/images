@@ -49,6 +49,24 @@ class WorkspaceTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def test_admin_directory(self):
+        self.login([ADMIN_GROUP])
+        response = self.client.get("/admin/links", base_url=BASE)
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        self.assertIn('href="/admin/links" class="active" aria-current="page">Useful links', page)
+        urls = re.findall(r'<a href="(https://[^"]+)" target="_blank" rel="noopener noreferrer">', page)
+        self.assertEqual(len(set(urls)), len(urls))
+        for host in ("traefik/dashboard/", "argo/", "atlanta/", "grafana/", "prowlarr/", "qbittorrent/"):
+            self.assertIn("https://" + host.replace("/", ".apps.d00s.org/", 1), urls)
+        self.assertNotIn("mcp.apps.d00s.org", page)
+        self.assertEqual(page.count("<span>Internal</span>"), 2)
+
+    def test_directory_requires_admin(self):
+        self.login(access={"approved": True, "clusters": True})
+        self.assertEqual(self.client.get("/admin/links", base_url=BASE).status_code, 403)
+        self.assertNotIn("Useful links", self.client.get("/dashboard", base_url=BASE).get_data(as_text=True))
+
     def test_each_cluster_url_opens_its_sub_tab_with_the_others_hidden(self):
         self.login([ADMIN_GROUP])
         for path, active in (("/clusters", "list"), ("/build", "build"), ("/howto", "howto")):
