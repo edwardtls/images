@@ -32,7 +32,7 @@ GROUPS = (
         ("Chat", "chat", "Open the chat workspace"),
         ("Kingshot console", "console", "Drone controls and status"),
         ("Kingshot Redeemer", "kingshot-redeemer", "Gift code redemption"),
-        ("Kingshot events", "events-kingshot/events/", "Event calendar"),
+        ("Kingshot events", "events-kingshot", "Event calendar"),
         ("Kingshot planner", "planner", "Plan activities and upgrades"),
         ("Kingdom vs. Kingdom", "kvk", "KvK planning and tracking"),
     )),
