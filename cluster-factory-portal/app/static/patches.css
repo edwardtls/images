@@ -16,3 +16,24 @@
 .patches time{white-space:nowrap;cursor:help;font-variant-numeric:tabular-nums}
 .patches button:disabled{opacity:.55;cursor:wait}
 @media(max-width:680px){.patch-activity{grid-template-columns:1fr}}
+#patch-feedback:not(:empty){position:sticky;top:.75rem;z-index:5;padding:1rem 1.25rem;border-radius:10px;color:white;background:#096651;font-weight:650;box-shadow:0 3px 14px #0002}
+#patch-feedback[data-failed=true]{background:#962e2e}
+#fleet tr.attended{background:color-mix(in srgb,#edaa2b 13%,transparent)}
+#fleet tr.attended td:first-child{box-shadow:inset 4px 0 #d99520}
+.policy,.window summary span{display:inline-block;font-size:.86rem;border-radius:6px;padding:.3rem .6rem;background:color-mix(in srgb,#34b998 17%,transparent)}
+.attended .policy,.window .flagged{background:color-mix(in srgb,#eaaa30 30%,transparent)}
+#fleet [data-preview]:before{display:inline-block;content:"▸";margin-right:.5rem}
+#fleet [aria-expanded=true]:before{content:"▾"}
+#fleet .preview td{padding:.75rem 1.5rem;background:color-mix(in srgb,#36ab98 6%,transparent)}
+.preview .patch-bar{margin:.4rem 0 .8rem}
+.patch-history{border-left:2px solid var(--line);padding-left:1rem;margin:1.25rem 0}
+.window,.boot-event{border:1px solid var(--line);border-radius:10px;margin:.7rem 0;padding:.85rem 1rem}
+.boot-event{border:0;background:color-mix(in srgb,#5394cf 12%,transparent)}
+.window summary span{margin:.18rem .4rem}
+.window summary span:not(.flagged):last-child{background:transparent;font-weight:400}
+.patches .window table{min-width:560px}
+.patches .window td{overflow-wrap:anywhere}
+.window .v-table{margin-top:.7rem}
+.patches .v-stats b{display:block;margin-top:.5rem}
+#patch-view .patches [hidden]{display:none}
+#policy-result{padding:.75rem 1rem;background:color-mix(in srgb,#34b998 17%,transparent);border-left:4px solid #34b998;font-weight:650}

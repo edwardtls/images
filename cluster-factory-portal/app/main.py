@@ -1069,6 +1069,14 @@ def patch_dashboard():
         try:
             dashboard(host,values,user.get("preferred_username") or user["sub"])
         except ValueError as exc:
+            if request.headers.get("X-Patch-View")=="1":
+                return {"error":str(exc)},409
             abort(409,str(exc))
+        if request.headers.get("X-Patch-View")=="1":
+            if values["kind"]=="policy":
+                mode="Unattended" if values["mode"]=="on" else "Approval required"
+                return {"message":f"Policy saved · {values['scope']} · {mode}"}
+            return {"message":{"ack":"Failure acknowledged", "check":"Check queued",
+                               "install":"Installation queued"}[values["kind"]]}
         return redirect(request.full_path,code=303)
     return page("patches.html",patch=dashboard(host,None,None))
