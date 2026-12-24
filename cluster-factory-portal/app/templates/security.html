@@ -12,8 +12,8 @@
 </nav>
 <div id="security-content" data-view="{{ 'edge' if view == 'vulns' else view }}" data-window="{{ window }}" aria-live="polite"{% if view == 'vulns' %} hidden data-empty{% endif %}>{{ partial|safe }}</div>
 {% if admin %}<div id="vulns-pane"{% if view != 'vulns' %} hidden{% endif %}>
-<div id="vulns" data-view="{{ vuln_view or 'overview' }}" data-id="{{ identifier or '' }}" aria-live="polite"><div class="empty">Loading the latest report…</div></div>
+<span class="live-state" data-live role="status">Connecting…</span><div id="vulns" data-view="{{ vuln_view or 'overview' }}" data-id="{{ identifier or '' }}" aria-live="polite"><div class="empty">Loading the latest report…</div></div>
 <p class="note">Severity comes from the distribution or advisory that published the vulnerability. “Known exploited” means it is on the CISA list of vulnerabilities exploited in the wild; EPSS is the estimated chance of exploitation in the next 30 days. Container image software is read once per image digest.</p>
 </div>{% endif %}
 {% endblock %}
-{% block scripts %}{% if admin %}<script src="/static/vulns.js?v={{ asset_version }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if admin %}<script src="/static/live.js?v={{ asset_version }}" defer></script><script src="/static/vulns.js?v={{ asset_version }}" defer></script>{% endif %}{% endblock %}

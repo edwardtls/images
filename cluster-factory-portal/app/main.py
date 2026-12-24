@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from . import live
 import ipaddress
 import os
 import datetime as dt
@@ -572,13 +573,22 @@ def job_log_download(job_id: str):
     })
 
 
+@app.get("/api/live/<topic>")
+def report_stream(topic):
+    require_admin()
+    if topic not in live.CHANNELS.values():
+        abort(404)
+    previous = request.headers.get("Last-Event-ID") or None
+    return live.stream(lambda: live.reports.events(topic, previous), live.REPORT_SLOTS)
+
+
 @app.get("/api/jobs/<job_id>/stream")
 def job_stream(job_id: str):
     authorized_operation(job_id)
-    @stream_with_context
     def events():
         seen = 0; pod = None; last_stage = None; reset_view = True
-        while True:
+        deadline = time.monotonic() + live.LIFETIME
+        while time.monotonic() < deadline:
             try:
                 current = kube.operation_for(job_id)
                 if current.get("kind") == "PendingFactoryRequest":
@@ -622,10 +632,12 @@ def job_stream(job_id: str):
             except Exception as exc:
                 # Surface transient API errors and keep retrying instead of
                 # falsely declaring a live operation finished.
-                yield f"event: stream-error\ndata: {json.dumps(str(exc))}\n\n"
+                yield 'event: stream-error\ndata: "Waiting for the job runner"\n\n'
             yield ": keepalive\n\n"; time.sleep(2)
 
-    return Response(events(), mimetype="text/event-stream", headers={"X-Accel-Buffering": "no"})
+        yield 'event: renew\ndata: {}\n\n'
+
+    return live.stream(events, live.JOB_SLOTS)
 
 
 @app.get("/howto")

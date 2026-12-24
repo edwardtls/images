@@ -41,12 +41,18 @@ if(log){
   const flush=()=>{flushTimer=null;if(!pending.length)return;const follow=log.scrollHeight-log.scrollTop-log.clientHeight<80;lines.push(...pending);pending=[];if(lines.length>limit)lines.splice(0,lines.length-limit);log.textContent=lines.join('\n')+'\n';if(follow||!received)log.scrollTop=log.scrollHeight;received=true};
   const enqueue=(incoming,reset=false)=>{if(reset){lines=[];pending=[];received=false}pending.push(...incoming);if(!flushTimer)flushTimer=setTimeout(flush,100)};
   const source=new EventSource(`/api/jobs/${log.dataset.job}/stream`);
-  source.onopen=()=>{if(document.getElementById('job-state').textContent==='Reconnecting…')document.getElementById('job-state').textContent='Running'};
+  source.onopen=()=>{if(['Reconnecting…','Stream busy · retrying'].includes(document.getElementById('job-state').textContent))document.getElementById('job-state').textContent='Running'};
   source.addEventListener('logs',event=>{const payload=JSON.parse(event.data);enqueue(payload.lines||[],Boolean(payload.reset))});
   source.addEventListener('stage',event=>{const line=JSON.parse(event.data);document.getElementById('stage').textContent=line.replace(/^.*FACTORY_STAGE\s+/, '').replaceAll('-',' ')});
   source.addEventListener('stream-error',event=>{document.getElementById('job-state').textContent='Reconnecting…';enqueue([`Log stream unavailable: ${JSON.parse(event.data)}`])});
   source.addEventListener('done',event=>{flush();document.getElementById('job-state').textContent=JSON.parse(event.data);source.close()});
-  source.onerror=()=>{document.getElementById('job-state').textContent='Reconnecting…'};
+  let renewing=false;
+  source.addEventListener('renew',()=>{renewing=true});
+  source.addEventListener('busy',()=>{document.getElementById('job-state').textContent='Stream busy · retrying'});
+  source.onerror=()=>{
+    if(!renewing)document.getElementById('job-state').textContent=source.readyState===EventSource.CLOSED?'Disconnected · reopen job':'Reconnecting…';
+    renewing=false;
+  };
 }
 
 const initSecurityChart=(root=document)=>{

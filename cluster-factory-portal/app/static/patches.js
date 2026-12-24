@@ -88,10 +88,16 @@ function editing() {
   return view.querySelector("#policy-editor[open],.window[open] summary:focus,form :focus,#host-search:focus") ||
     [...view.querySelectorAll("input[name=confirm],input[name=reason]")].some(input=>input.value);
 }
+let navigating=0;
 async function render(url, mode) {
+  navigating++;
+  try {return await replaceView(url,mode);}
+  finally {navigating--;}
+}
+async function replaceView(url, mode) {
   const id=++serial;
   const next=await read(url);
-  if (id!==serial || (mode==="poll" && editing())) return;
+  if (id!==serial || (mode==="poll" && editing())) return false;
   const same=next.dataset.host===view.dataset.host;
   if (same) {
     const windows = new Map([...view.querySelectorAll(".window")].map(w=>[w.querySelector("time").dataset.stamp,w.open]));
@@ -169,8 +175,8 @@ document.addEventListener("submit",async e=>{
 });
 updateTimes();
 setInterval(updateTimes,15000);
-setInterval(()=>{
-  if (!document.hidden && !saving && !editing() && !view.querySelector(".preview, .patch-activity details[open]"))
-    render(location.href,"poll").catch(()=>notice("Background update failed. Showing the last report.",true));
-},60000);
+window.watchReport("patches",async ()=>{
+  if (saving || navigating || editing() || view.querySelector(".preview, .patch-activity details[open]")) return false;
+  return render(location.href,"poll");
+});
 })();

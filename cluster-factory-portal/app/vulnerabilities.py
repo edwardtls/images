@@ -124,6 +124,7 @@ def collect() -> dict:
             """INSERT INTO security_state(name,observed_at,payload) VALUES('vulnerabilities',now(),%s)
                ON CONFLICT(name) DO UPDATE SET observed_at=EXCLUDED.observed_at, payload=EXCLUDED.payload""",
             (Jsonb({"generated_at": generated, "documents": imported}),))
+        connection.execute("NOTIFY factory_vulnerabilities")
     return {"vulnerabilities": imported}
 
 
