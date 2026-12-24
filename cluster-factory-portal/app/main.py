@@ -1056,3 +1056,19 @@ def software_dashboard():
     require_admin()
     from .software_inventory import dashboard
     return page("software.html", inv=dashboard(request.args))
+
+
+@app.route("/security/patches", methods=["GET","POST"])
+def patch_dashboard():
+    user = require_admin()
+    from .patching import dashboard
+    host = request.args.get("host","")
+    if request.method=="POST":
+        values=form()
+        verify_csrf(values.get("csrf",""))
+        try:
+            dashboard(host,values,user.get("preferred_username") or user["sub"])
+        except ValueError as exc:
+            abort(409,str(exc))
+        return redirect(request.full_path,code=303)
+    return page("patches.html",patch=dashboard(host,None,None))

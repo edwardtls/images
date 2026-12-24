@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Patch management · Factory{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="/static/software.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/patches.css?v={{ asset_version }}">
+{% endblock %}
+{% macro age(t) %}{% if t %}<time data-epoch="{{ t }}">…</time>{% else %}Never{% endif %}{% endmacro %}
+{% macro action(kind,host='') %}<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="host" value="{{ host }}">{% endmacro %}
+{% block content %}
+<section class="page-head"><div><div class="eyebrow">Security · Debian fleet</div><h1>Patch management</h1>
+<p>Hourly checks · One host at a time · Five minutes between installations</p></div>
+<form method="post">{{ action('check') }}<button {% if patch and patch.busy %}disabled{% endif %}>Check all now</button></form></section>
+<nav class="security-tabs" aria-label="Security views"><a href="/security?view=edge">Edge defence</a><a href="/security?view=mcp">MCP honeypot</a>
+<a href="/security/vulnerabilities">Vulnerabilities</a><a href="/security/certificates">Certificates &amp; PKI</a><a href="/security/software">Software inventory</a>
+<a class="active" aria-current="page" href="/security/patches">Patch management</a></nav>
+<div class="versions patches">
+{% if not patch or not patch.hosts %}<p role="status">Waiting for the first report from Atlantis.</p>{% else %}
+{% set fresh=patch.hosts|selectattr('fresh')|list %}
+{% set ready=fresh|selectattr('eligible')|list %}
+<div class="v-stats">
+{% for label,num in [('Fresh reports', (fresh|length|string) ~ ' / ' ~ (patch.hosts|length|string)),('Current',fresh|selectattr('state','equalto','Current')|list|length),('Security',fresh|sum(attribute='security')),('Other updates',fresh|sum(attribute='other')),('Staged',ready|length),('Reboot flagged',fresh|selectattr('r.reboot')|list|length)] %}
+<div><small>{{ label }}</small><strong>{{ num }}</strong></div>{% endfor %}
+</div>
+<section class="patch-note">
+<strong>{% if patch.paused %}Rolling updates paused{% elif patch.busy %}Operation in progress{% elif ready %}{{ ready|length }} hosts have verified downloads{% elif fresh|length != patch.hosts|length %}Unattended updates paused · incomplete coverage{% elif fresh|sum(attribute='security')+fresh|sum(attribute='other') %}Maintenance review needed{% else %}No pending package updates{% endif %}</strong>
+<p>Latest successful check {{ age(fresh|map(attribute="r.checked")|max) if fresh else 'unavailable' }} · Next fleet check {{ age(patch.next) }}. Totals include fresh reports only. Security counts use the Debian security origin. Vendor fixes can appear under Other.</p>
+{% if patch.paused %}<p role="alert">Inspect the failed installation and its host before acknowledging it in Activity. Acknowledging allows the next eligible update to run.</p>{% endif %}
+</section>
+{% set h=patch.selected %}
+{% if h %}
+<section class="patch-note">
+<div class="patch-bar"><h2>{{ h.name }}</h2><form method="post">{{ action('check',h.name) }}<button {% if patch.busy %}disabled{% endif %}>Check host now</button></form></div>
+<p>{{ h.group }} · {{ h.state }} · Last attempt {{ age(h.attempt) }} · Last successful check {{ age(h.r.checked) }} · Repository refresh {{ age(h.r.refresh) }}</p>
+{% if not h.fresh %}<p role="alert">Last known results only. Approval is disabled.</p>{% endif %}
+{% if h.r.packages %}
+<div class="v-table"><table><thead><tr><th>Package</th><th>Installed</th><th>Candidate</th><th>Origin</th><th>Download</th></tr></thead><tbody>
+{% for p in h.r.packages %}<tr><td>{{ p.name }}{% if p.held %} · Held{% endif %}</td><td>{{ p.old }}</td><td>{{ p.to }}</td><td>{{ p.origin }}</td><td>{{ p.bytes|filesizeformat }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if h.r.staged %}<p>Package hashes verified {{ age(h.r.staged) }} · Plan <code>{{ h.r.plan[:12] }}</code></p>{% endif %}
+{% if h.eligible and not patch.busy and not patch.paused %}
+<form method="post" class="v-filters">{{ action('install',h.name) }}<input type="hidden" name="plan" value="{{ h.r.plan }}">
+<label>Maintenance reason<input name="reason" minlength="4" maxlength="240" required></label>
+<label>Type {{ h.name }} to confirm<input name="confirm" autocomplete="off" required></label>
+<button>Approve and install on {{ h.name }}</button></form>
+{% endif %}{% endif %}
+<a href="/security/patches">Return to fleet</a></section>
+{% endif %}
+<div class="patch-bar"><h2>System overview</h2><label>Filter <input type="search" id="host-search" placeholder="Host, group or status"></label></div>
+<div class="v-table"><table id="fleet"><thead><tr><th>System</th><th>Security</th><th>Other</th><th>Last checked</th><th>Staging</th><th>Policy</th><th>Reboot</th><th>Last patched</th></tr></thead><tbody>
+{% for item in patch.hosts %}
+<tr><td><a href="?host={{ item.name|urlencode }}">{{ item.name }}</a><small>{{ item.group }}</small></td>
+<td>{{ item.security if item.fresh else '—' }}</td><td>{{ item.other if item.fresh else '—' }}</td>
+<td class="freshness">{{ age(item.r.checked) }}{% if item.error %}<small>Failed {{ age(item.attempt) }}</small>{% endif %}</td>
+<td><span class="patch-state {{ 'good' if item.state in ('Staged','Current') else 'warn' }}">{{ item.state }}</span></td>
+<td>{{ 'Unattended' if item.automatic else 'Approval' }}
+{% if not item.r.managed or item.r.unattended %}<small>Policy not coordinated</small>
+{% elif item.eligible and (not item.automatic or not item.r.safe) %}<small>Ready for approval</small>
+{% elif item.eligible %}<small>Queued for rolling checks</small>{% endif %}</td>
+<td>{{ ('Yes' if item.r.reboot else 'No flag') if item.fresh else '—' }}</td><td>{{ age(item.last) }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<details class="patch-note"><summary>Manage unattended updates by host or group</summary>
+<p>Group changes set the policy for all current members. Individual settings can be changed afterwards. Unattended mode permits straightforward Debian upgrades after health checks. Other origins require approval. Protected infrastructure packages need separate maintenance. Factory never reboots a host automatically.</p>
+<form method="post" class="v-filters">{{ action('policy') }}
+<label>Scope<select name="scope" required><option value="">Choose a group or host</option><optgroup label="Groups">{% for g in patch.groups %}<option>{{ g }}</option>{% endfor %}</optgroup><optgroup label="Hosts">{% for x in patch.hosts %}<option>{{ x.name }}</option>{% endfor %}</optgroup></select></label>
+<label>Policy<select name="mode"><option value="off">Approval required</option><option value="on">Unattended</option></select></label>
+<label>Type the group or host name<input name="confirm" required autocomplete="off"></label>
+<button {% if patch.busy %}disabled{% endif %}>Save policy</button></form></details>
+<h2>Activity{% if h %} · {{ h.name }}{% endif %}</h2>
+{% for id,t,kind,host,actor,reason,status,detail,ack,packages in patch.jobs %}
+{% if kind!='check' or status!='complete' or loop.index<=2 %}
+<div class="patch-activity"><span>{{ age(t) }}</span><div><strong>{{ host or 'Fleet' }} · {{ kind }} · {{ status }}</strong><p>{{ actor }} · {{ reason }}{% if detail %} · {{ detail }}{% endif %}</p>
+{% if packages %}<details><summary>Approved versions</summary>{% for pkg in packages %}<p>{{ pkg.name }} · {{ pkg.old }} → {{ pkg.to }}</p>{% endfor %}</details>{% endif %}
+{% if ack %}Acknowledged by {{ ack }}{% elif status=='blocked' %}<form method="post">{{ action('ack') }}<input type="hidden" name="id" value="{{ id }}"><button>Acknowledge and resume</button></form>{% endif %}</div></div>
+{% endif %}{% endfor %}
+<h2>Installed updates{% if h %} · {{ h.name }}{% endif %}</h2><p>Latest 250 package changes. Select a host for its history. Earlier changes show their recorded installer when available.</p>
+<div class="v-table"><table><thead><tr><th>When</th><th>System</th><th>Package</th><th>From</th><th>To</th><th>Installer / reason</th></tr></thead><tbody>
+{% for name,t,p,old,new,via in patch.events %}<tr><td>{{ age(t) }}</td><td>{{ name }}</td><td>{{ p }}</td><td>{{ old }}</td><td>{{ new }}</td><td>{{ via }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}</div>
+{% endblock %}
+{% block scripts %}<script src="/static/patches.js?v={{ asset_version }}" defer></script>{% endblock %}
