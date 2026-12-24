@@ -127,6 +127,45 @@ def claim(db,now):
                          RETURNING id,kind,host,plan,created,actor""",(now,row[0])).fetchone()
 
 
+def retain_history(old, report, now):
+    """Preserve window boundaries and flag observations as the host logs rotate."""
+    cutoff = now - 365*86400
+    spans = {**old.get("windows", {}), **report.get("windows", {})}
+    report["windows"] = {s:e for s,e in spans.items() if e >= cutoff}
+    flags = {s:v for s,v in old.get("flags", {}).items() if s in report["windows"]}
+    boot = report.get("boot")
+    if boot:
+        boots = set(old.get("boots", [])) | set(report.get("boots", []))
+        previous = old.get("boot")
+        if previous and previous < boot-3 and not any(abs(previous-b)<60 for b in boots):
+            boots.add(previous)
+        report["boots"] = sorted(b for b in boots if cutoff <= b < boot-3)
+        for start,end in report["windows"].items():
+            if boot <= int(start) <= report.get("flag_at", 0) <= end:
+                flags[start] = "Reboot required"
+        # Only the last completed transaction can be observed at the next scan.
+        if report["windows"] and old.get("checked"):
+            start = max(report["windows"], key=report["windows"].get)
+            if max(old["checked"], boot) <= int(start) and start not in flags:
+                flags[start] = "Reboot pending at check" if report["reboot"] else "No reboot flag at check"
+    report["flags"] = flags
+
+
+def timeline(report, events):
+    spans = sorted(((int(s),e) for s,e in report.get("windows", {}).items()), reverse=True)
+    windows = {}
+    for _,at,pkg,old,new,via in events:
+        start,end = next(((s,e) for s,e in spans if s <= at <= e), (at,None))
+        window = windows.setdefault(start, dict(at=start, end=end, packages=[],
+            flag=report.get("flags", {}).get(str(start), "Reboot requirement unknown")))
+        window["packages"].append((pkg,old,new,via))
+    rows = list(windows.values())
+    if report.get("boot"):
+        rows.append(dict(at=report["boot"], boot="Current boot"))
+    rows.extend(dict(at=t, boot="Earlier boot · approximate") for t in report.get("boots", []))
+    return sorted(rows, key=lambda row:row["at"], reverse=True)
+
+
 def finish(db,data,now):
     job=db.execute("""SELECT kind,host FROM patching.jobs WHERE id=%s AND status='running'
                       FOR UPDATE""",(data["id"],)).fetchone()
@@ -140,6 +179,9 @@ def finish(db,data,now):
         error=r.pop("error","")
         if error:
             errors.append(host+" · "+error)
+        elif "windows" in r:
+            prev=db.execute("SELECT report FROM patching.hosts WHERE name=%s",(host,)).fetchone()
+            retain_history(prev[0] if prev else {}, r, now)
         db.execute("""INSERT INTO patching.hosts VALUES (%s,%s,%s,%s,%s)
           ON CONFLICT(name) DO UPDATE SET attempt=excluded.attempt,error=excluded.error,
           report=CASE WHEN excluded.error='' THEN excluded.report ELSE patching.hosts.report END""",
@@ -190,13 +232,13 @@ def dashboard(host,action,actor):
                                WHERE j.kind='install' AND j.host=e.host AND e.at BETWEEN j.started-30 AND j.finished+30
                                ORDER BY id DESC LIMIT 1),via) ELSE via END
                              FROM patching.events e WHERE (%s='' OR host=%s)
-                             ORDER BY at DESC,host,package LIMIT 250""",(host,host)).fetchall()
+                             ORDER BY at DESC,host,package LIMIT %s""",(host,host,None if selected else 250)).fetchall()
         jobs=db.execute("""SELECT id,created,kind,host,actor,reason,status,detail,acknowledged,packages
                            FROM patching.jobs WHERE (status IN ('queued','running','blocked')
                            OR (%s='' OR host=%s OR host='')) ORDER BY
                            (status='blocked' AND acknowledged IS NULL) DESC,id DESC LIMIT 30""",(host,host)).fetchall()
         last=db.execute("SELECT max(created) FROM patching.jobs WHERE host='' AND kind='check'").fetchone()[0]
-        return dict(groups=sorted({h["group"] for h in hosts}),hosts=hosts,selected=selected,events=events,jobs=jobs,next=(last or now)+3600,
+        return dict(groups=sorted({h["group"] for h in hosts}),hosts=hosts,selected=selected,timeline=timeline(selected["r"],events) if selected else [],events=events,jobs=jobs,next=(last or now)+3600,
                     busy=any(j[6] in ("queued","running") for j in jobs),
                     paused=any(j[6]=="blocked" and not j[8] for j in jobs))
 
