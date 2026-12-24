@@ -25,6 +25,7 @@ from flask import (Flask, Response, abort, redirect, render_template, request,
                    session, stream_with_context)
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from .links import GROUPS as LINK_GROUPS
 from . import (certificates, ai_control, device_egress, device_egress_store, documentation, edge_security, kube, ps5_reports,
                security_store, vulnerabilities)
 from .lifecycle import lifecycle_history
@@ -105,7 +106,7 @@ def security_headers(response):
 NAV_SECTIONS = (("/dashboard", "overview"), ("/clusters", "clusters"), ("/build", "clusters"),
                 ("/howto", "clusters"), ("/jobs", "clusters"), ("/security", "security"),
                 ("/routing", "network"), ("/ps5", "network"), ("/ai", "ai"), ("/docs", "docs"),
-                ("/admin", "admin"))
+                ("/admin/links", "links"), ("/admin", "admin"))
 
 
 def nav_section(path: str) -> str:
@@ -659,6 +660,12 @@ def ai_action():
     app.logger.info("administrator %s requested AI action %s",
                     administrator.get("preferred_username"), action)
     return redirect(f"/ai?action={urllib.parse.quote(action)}", code=303)
+
+
+@app.get("/admin/links")
+def useful_links():
+    require_admin()
+    return page("links.html", groups=LINK_GROUPS, total=sum(len(items) for _, items in LINK_GROUPS))
 
 
 @app.get("/docs")
