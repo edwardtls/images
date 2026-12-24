@@ -43,6 +43,15 @@ function applyFilter() {
 document.addEventListener("input", e=>{
   if (e.target.id==="host-search") {filter=e.target.value; applyFilter();}
 });
+document.addEventListener("change",e=>{
+  if (!e.target.closest("#policy-editor")) return;
+  document.querySelector("#policy-result").hidden=true;
+  if (e.target.name==="scope") {
+    const form=e.target.form;
+    form.elements.mode.value=e.target.selectedOptions[0].dataset.mode || "off";
+    form.elements.confirm.value="";
+  }
+});
 async function read(url) {
   const response = await fetch(url,{cache:"no-store",mode:"same-origin"});
   if (response.redirected || !response.ok) throw Error("Unable to load patch data. Check your session.");
@@ -124,13 +133,14 @@ document.addEventListener("submit",async e=>{
   ++serial;
   const url=location.href;
   const button=form.querySelector("button");
+  const data=new FormData(form);
   const label=button.textContent;
   button.disabled=true;
   button.textContent="Saving…";
   let saved="";
   try {
     const response=await fetch(url,{method:"POST",mode:"same-origin",headers:{"X-Patch-View":"1"},
-      body:new URLSearchParams(new FormData(form)),redirect:"error"});
+      body:new URLSearchParams(data),redirect:"error"});
     const result=await response.json();
     if (!response.ok || !result.message) {
       notice(result.error || "Request rejected. Check your session.",true);
@@ -140,6 +150,14 @@ document.addEventListener("submit",async e=>{
     notice(saved);
     form.reset();
     await render(location.href,"saved");
+    if (data.get("kind")==="policy" && url===location.href) {
+      const editor=view.querySelector("#policy-editor");
+      editor.querySelector('[name="scope"]').value=data.get("scope");
+      editor.querySelector('[name="mode"]').value=data.get("mode");
+      const result=editor.querySelector("#policy-result");
+      result.textContent="✓ "+saved;
+      result.hidden=false;
+    }
   } catch (_) {
     notice(saved ? saved+" · Could not refresh the view." : "Save unconfirmed. Check Activity before trying again.",true);
   } finally {

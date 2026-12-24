@@ -92,10 +92,10 @@
 <details class="patch-note" id="policy-editor"><summary>Manage unattended updates by host or group</summary>
 <p>Group changes set the policy for all current members. Individual settings can be changed afterwards. Unattended mode permits straightforward Debian upgrades after health checks. Other origins require approval. Protected infrastructure packages need separate maintenance. Factory never reboots a host automatically.</p>
 <form method="post" class="v-filters">{{ action('policy') }}
-{% if h %}<input type="hidden" name="scope" value="{{ h.name }}"><strong>{{ h.name }}</strong>{% else %}<label>Scope<select name="scope" required><option value="">Choose a group or host</option><optgroup label="Groups">{% for g in patch.groups %}<option>{{ g }}</option>{% endfor %}</optgroup><optgroup label="Hosts">{% for x in patch.hosts %}<option>{{ x.name }}</option>{% endfor %}</optgroup></select></label>{% endif %}
+{% if h %}<input type="hidden" name="scope" value="{{ h.name }}"><strong>{{ h.name }}</strong>{% else %}<label>Scope<select name="scope" required><option value="">Choose a group or host</option><optgroup label="Groups">{% for g in patch.groups %}<option>{{ g }}</option>{% endfor %}</optgroup><optgroup label="Hosts">{% for x in patch.hosts %}<option data-mode="{{ 'on' if x.automatic else 'off' }}">{{ x.name }}</option>{% endfor %}</optgroup></select></label>{% endif %}
 <label>Policy<select name="mode"><option value="off">Approval required</option><option value="on" {% if h and h.automatic %}selected{% endif %}>Unattended</option></select></label>
 <label>Type the group or host name<input name="confirm" required autocomplete="off"></label>
-<button {% if patch.busy %}disabled{% endif %}>Save policy</button></form></details>
+<button {% if patch.busy %}disabled{% endif %}>Save policy</button></form><p id="policy-result" hidden></p></details>
 <h2>Activity{% if h %} · {{ h.name }}{% endif %}</h2>
 {% for id,t,kind,host,actor,reason,status,detail,ack,packages in patch.jobs %}
 {% if kind!='check' or status!='complete' or loop.index<=2 %}

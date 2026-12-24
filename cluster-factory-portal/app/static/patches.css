@@ -36,3 +36,4 @@
 .window .v-table{margin-top:.7rem}
 .patches .v-stats b{display:block;margin-top:.5rem}
 #patch-view .patches [hidden]{display:none}
+#policy-result{padding:.75rem 1rem;background:color-mix(in srgb,#34b998 17%,transparent);border-left:4px solid #34b998;font-weight:650}
