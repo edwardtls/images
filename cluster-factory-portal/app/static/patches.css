@@ -1,0 +1,18 @@
+.patches .patch-note,.patch-activity{padding:1rem 1.2rem;margin:1rem 0;border:1px solid var(--line);border-radius:12px}
+.patches section.patch-note{border-left:4px solid #42aa92}
+.patches p{margin:.45rem 0;line-height:1.55}
+.patches summary{cursor:pointer;font-weight:650}
+.patches .v-table table{min-width:920px;table-layout:auto}
+.patches .v-table th{width:auto!important;white-space:nowrap}
+.patches .v-table td{overflow-wrap:normal;vertical-align:middle}
+.patches .v-table td:first-child a{font-weight:650}
+.patch-bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1.25rem 0}
+.patch-activity{display:grid;grid-template-columns:minmax(7rem,15%) 1fr;gap:1rem;overflow-wrap:anywhere}
+.patch-state{font-size:.87rem;font-weight:650}
+.patch-state:before,.freshness time:before{display:inline-block;content:"";width:.55rem;height:.55rem;background:#38ad90;border-radius:50%;margin-right:.45rem}
+.patch-state.warn:before,.freshness [data-age=delayed]:before{background:#e8ad40}
+.freshness [data-age=stale]:before{background:#e6782d}
+.freshness [data-age=critical]:before{background:#dc5555}
+.patches time{white-space:nowrap;cursor:help;font-variant-numeric:tabular-nums}
+.patches button:disabled{opacity:.55;cursor:wait}
+@media(max-width:680px){.patch-activity{grid-template-columns:1fr}}
