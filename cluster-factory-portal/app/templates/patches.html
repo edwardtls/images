@@ -8,7 +8,7 @@
 {% macro action(kind,host='') %}<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="host" value="{{ host }}">{% endmacro %}
 {% macro stamp(t,kind='date') %}<time data-stamp="{{ t }}" data-kind="{{ kind }}">{{ t }}</time>{% endmacro %}
 {% block content %}
-<div id="patch-feedback" role="status" aria-live="polite"></div>
+<span class="live-state" data-live role="status">Connecting…</span><div id="patch-feedback" role="status" aria-live="polite"></div>
 <div id="patch-view" data-host="{{ patch.selected.name if patch and patch.selected else '' }}">
 {% set h=patch.selected if patch else none %}
 <section class="page-head"><div><div class="eyebrow">Security · Debian fleet</div><h1>Patch management</h1>
@@ -110,4 +110,4 @@
 {% endif %}
 {% endif %}</div></div>
 {% endblock %}
-{% block scripts %}<script src="/static/patches.js?v={{ asset_version }}" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/live.js?v={{ asset_version }}" defer></script><script src="/static/patches.js?v={{ asset_version }}" defer></script>{% endblock %}

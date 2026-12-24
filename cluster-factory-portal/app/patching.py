@@ -107,10 +107,12 @@ def automatic_job(db,now):
 
 def claim(db,now):
     # The runner has a single systemd instance and file lock. Never replay a lost installation.
-    db.execute("""UPDATE patching.jobs SET status='blocked',finished=%s,detail='Worker interrupted. Verify the host before resuming.'
+    interrupted = db.execute("""UPDATE patching.jobs SET status='blocked',finished=%s,detail='Worker interrupted. Verify the host before resuming.'
                   WHERE status='running' AND started<%s""",(now,now-3000))
-    db.execute("""UPDATE patching.jobs SET status='blocked',finished=%s,detail='Approval expired'
+    expired = db.execute("""UPDATE patching.jobs SET status='blocked',finished=%s,detail='Approval expired'
                   WHERE status='queued' AND kind='install' AND created<%s""",(now,now-900))
+    if interrupted.rowcount or expired.rowcount:
+        db.execute("NOTIFY factory_patches")
     if db.execute("SELECT 1 FROM patching.jobs WHERE status='running'").fetchone():
         return None
     row=db.execute("SELECT id FROM patching.jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
@@ -221,6 +223,7 @@ def dashboard(host,action,actor):
             if not db.execute("SELECT to_regclass('patching.hosts')").fetchone()[0]:
                 raise ValueError("Waiting for the first scheduled check")
             enqueue(db,action,actor,now)
+            db.execute("NOTIFY factory_patches")
             return
         if not db.execute("SELECT to_regclass('patching.hosts')").fetchone()[0]:
             return None
@@ -254,6 +257,8 @@ def worker(data):
             finish(db,data,now)
         else:
             job=claim(db,now)
+        if job or "id" in data:
+            db.execute("NOTIFY factory_patches")
         blocked=db.execute("SELECT count(*) FROM patching.jobs WHERE status='blocked' AND acknowledged IS NULL").fetchone()[0]
         return dict(job=job,blocked=blocked,hosts=[
             [h["name"],h["r"].get("refresh",0),int(bool(h["error"] or not h["fresh"] or h["r"].get("block") or (h["automatic"] and h["r"].get("packages") and not h["r"].get("safe")) or not h["r"].get("managed") or h["r"].get("unattended"))),

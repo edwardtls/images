@@ -1,5 +1,5 @@
 // Security > Vulnerabilities. Renders the report from the JSON API and checks
-// for a newer report every minute, so the page never needs a reload.
+// for a newer report on notification, so the page never needs a reload.
 // Pods and Docker containers are their own entries: a pod can run on any node
 // of its cluster, so it is identified by cluster and namespace, not by node.
 // It is one view of the Security page: links within it are opened in place
@@ -353,7 +353,7 @@ function vulnerability(data){
 }
 
 const apiPath=()=>view==='overview'?'/api/security/vulnerabilities':`/api/security/vulnerabilities/${view}/${encodeURIComponent(id)}`;
-const load=async()=>{
+const load=async(live=false)=>{
   const token=seq,path=apiPath();
   try{
     // The status is a few bytes; the report itself is only fetched when it changed.
@@ -369,7 +369,7 @@ const load=async()=>{
     ({overview,system,vulnerability})[view](data);
     if(first&&restoreScroll!==null){window.scrollTo(0,restoreScroll);restoreScroll=null}
     if(!first)root.prepend(el('p',{class:'vuln-updated'},'A new scan arrived and the page was updated.'));
-  }catch(error){if(token===seq&&generated===null)showError(error.message)}
+  }catch(error){if(token===seq&&generated===null)showError(error.message);if(live)throw error}
 };
 // Show another page of the report without reloading. Going back restores the
 // scroll position saved when the page was left.
@@ -395,5 +395,6 @@ root.addEventListener('click',event=>{
 });
 window.factoryVulns={open};
 if(!root.closest('[hidden]'))load();
-setInterval(()=>{if(!root.closest('[hidden]'))load()},60000);
+window.watchReport("vulnerabilities",()=>load(true),document.getElementById("vulns-pane"));
+setInterval(()=>root.querySelectorAll('[data-ago]').forEach(node=>{node.textContent=ago(node.dataset.ago)}),60000);
 })();

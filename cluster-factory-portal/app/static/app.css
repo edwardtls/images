@@ -29,3 +29,7 @@
   .topbar { height: auto; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; padding-block: 12px 4px; }
   .topbar nav { grid-column: 1/-1; order: 3; }
 }
+.live-state{display:inline-flex;align-items:center;gap:.45rem;font-size:.85rem;font-weight:650;padding:.4rem .8rem;border-radius:20px;background:color-mix(in srgb,#eeac39 16%,transparent)}
+.live-state:before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:#df9834}
+.live-state.connected{background:color-mix(in srgb,#38ae90 14%,transparent)}
+.live-state.connected:before{background:#38ae90}
