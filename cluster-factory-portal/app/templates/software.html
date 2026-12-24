@@ -9,7 +9,7 @@
 <a href="/security?view=edge">Edge defence</a><a href="/security?view=mcp">MCP honeypot</a>
 <a href="/security/vulnerabilities">Vulnerabilities</a><a href="/security/certificates">Certificates &amp; PKI</a>
 <a class="active" aria-current="page" href="/security/software">Software inventory</a> <a href="/security/patches">Patch management</a></nav>
-<section class="versions">
+<span class="live-state" data-live role="status">Connecting…</span><section class="versions">
 {% if not inv %}<p role="status">Waiting for the first daily Ansible report from Atlantis.</p>
 {% else %}
 <div class="v-stats">
@@ -20,18 +20,20 @@
 {% if inv.issues %}<p role="alert">Coverage gaps · {{ inv.issues|join(' · ') }}</p>{% endif %}
 <form method="get" class="v-filters">
 <label>Search<input type="search" name="q" placeholder="Try etcd, redis, pve0 or a digest" value="{{ inv.query }}" maxlength="150"></label>
-<label>Source<select name="kind"><option value="">All sources</option>{% for k,n in inv.kinds.items() %}<option value="{{ k }}" {% if k==inv.kind %}selected{% endif %}>{{ k }} ({{ n }})</option>{% endfor %}</select></label>
-<label>Snapshot (UTC)<select name="snapshot">{% for sid,at,_,_,_ in inv.snaps %}<option value="{{ sid }}" {% if sid==inv.sid %}selected{% endif %}>{{ at.strftime('%Y-%m-%d %H:%M') }}</option>{% endfor %}</select></label>
+<label>Source<select name="kind"><option value="" {% if not inv.kind %}selected{% endif %}>All sources</option>{% for k,n in inv.kinds.items() %}<option value="{{ k }}" {% if k==inv.kind %}selected{% endif %}>{{ k }} ({{ n }})</option>{% endfor %}</select></label>
+<label>Snapshot (UTC)<select name="snapshot"><option value="" {% if not request.args.get("snapshot") %}selected{% endif %}>Latest · follow updates</option>{% for sid,at,_,_,_ in inv.snaps %}<option value="{{ sid }}" {% if request.args.get("snapshot") and sid==inv.sid %}selected{% endif %}>{{ at.strftime('%Y-%m-%d %H:%M') }}</option>{% endfor %}</select></label>
 <button type="submit">Apply</button><a href="/security/software">Reset</a>
 {% if inv.prior %}<label class="v-changes"><input type="checkbox" name="changes" value="1" {% if inv.changed %}checked{% endif %}> Only new or changed observations since {{ inv.prior[1].strftime('%Y-%m-%d %H:%M') }} UTC</label>{% endif %}
 </form>
 <p>Running shows live containers. Init includes completed setup steps. Desired lists workload specifications. Cache and local images may be unused. A replacement pod counts as a new location.</p>
 <p>OS package lists (DEB, RPM and APK) are excluded. Bundled components come from the latest Factory catalog ({{ inv.source_at or 'unavailable' }}). Image packages require a matching digest. Search by digest to connect an image to its pods. Select Package coverage to find images without package data.</p>
 <div class="v-page"><strong>{{ '{:,}'.format(inv.matches) }} results</strong><span>Page {{ inv.page }} of {{ inv.pages }}</span>
-{% for n,text in [(inv.page-1,'Previous'),(inv.page+1,'Next')] %}{% if 1 <= n <= inv.pages %}<a href="{{ url_for('software_dashboard', snapshot=inv.sid, page=n, q=inv.query, kind=inv.kind, changes=1 if inv.changed else 0) }}">{{ text }}</a>{% endif %}{% endfor %}</div>
+{% for n,text in [(inv.page-1,'Previous'),(inv.page+1,'Next')] %}{% if 1 <= n <= inv.pages %}<a href="{{ url_for('software_dashboard', snapshot=request.args.get("snapshot",""), page=n, q=inv.query, kind=inv.kind, changes=1 if inv.changed else 0) }}">{{ text }}</a>{% endif %}{% endfor %}</div>
 <div class="v-table"><table><thead><tr><th>Source</th><th>Component</th><th>Version or image</th><th>Where observed</th></tr></thead><tbody>
 {% for kind,where,name,version,ref in inv.rows %}<tr><td><span>{{ kind }}</span></td><td><strong>{{ name }}</strong></td><td><code>{{ version }}</code>{% if ref and ref not in version %}<small>{{ ref }}</small>{% endif %}</td><td>{{ where }}</td></tr>
 {% else %}<tr><td colspan="4">No matching observations. Clear the filters or choose a different snapshot.</td></tr>{% endfor %}
 </tbody></table></div>
 {% endif %}</section>
 {% endblock %}
+
+{% block scripts %}<script src="/static/inventory.js?v={{ asset_version }}" defer></script>{% endblock %}

@@ -119,10 +119,10 @@ def terminal(job: dict) -> bool:
     return bool(status.get("completionTime") or status.get("failed"))
 
 
-def active_jobs() -> list[dict]:
+def active_jobs(include_finished=False) -> list[dict]:
     jobs = api("GET", ns_path("jobs", group="apis/batch/v1"),
                query={"labelSelector": "app.kubernetes.io/name=cluster-factory-job"}).get("items", [])
-    active = [job for job in jobs if not terminal(job)]
+    active = [job for job in jobs if include_finished or not terminal(job)]
     known = {job["metadata"]["labels"]["factory.d00s.org/job-id"] for job in jobs}
     for request_cm in labels("factory.d00s.org/type=request"):
         job_id = request_cm["metadata"]["labels"].get("factory.d00s.org/job-id")

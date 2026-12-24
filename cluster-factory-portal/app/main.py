@@ -130,11 +130,11 @@ def form() -> dict[str, str]:
     return {key: request.form.get(key, "") for key in request.form}
 
 
-def visible_records(user: dict) -> list[dict]:
-    records = kube.cluster_records()
+def visible_records(user: dict, records=None, inventory=None) -> list[dict]:
+    records = kube.cluster_records() if records is None else list(records)
     if is_admin(user):
         known = {record["profile"] for record in records}
-        for profile, live in kube.inventory().get("clusters", {}).items():
+        for profile, live in (inventory if inventory is not None else kube.inventory()).get("clusters", {}).items():
             if profile not in known:
                 records.append({"profile": profile, "owner": "factory-system", "owner_sub": "",
                                 "created_at": "", "expires_at": live.get("expires_at") or "",
@@ -339,6 +339,50 @@ CLUSTER_TABS = ({"id": "list", "label": "My clusters", "href": "/clusters"},
                 {"id": "howto", "label": "How it works", "href": "/howto"})
 
 
+def visible_jobs(user, jobs):
+    return [job for job in jobs if is_admin(user) or
+            job["metadata"]["labels"].get("factory.d00s.org/owner") == owner_id(user)]
+
+
+def cluster_snapshot():
+    return kube.cluster_records(), kube.inventory(), kube.active_jobs(include_finished=True)
+
+
+snapshots = live.Sample(cluster_snapshot, 10)
+certificate_revision = live.Sample(lambda: kube.api("GET", kube.ns_path(
+    "configmaps", "cluster-factory-public-certificates"))["metadata"]["resourceVersion"], 55)
+
+
+def cluster_data(user):
+    records, inventory, jobs = snapshots.get()
+    records = visible_records(user, records, inventory)
+    allowed = {r["profile"] for r in records}
+    observed = {name: data for name, data in inventory.get("clusters", {}).items() if name in allowed}
+    summary = {"clusters": observed, "updated_at": inventory.get("updated_at")}
+    if is_admin(user):
+        summary["proxmox"] = inventory.get("proxmox", {})
+    jobs = visible_jobs(user, jobs)
+    active = [j for j in jobs if not kube.terminal(j)]
+    recent = sorted((j for j in jobs if kube.terminal(j)),
+                    key=lambda j:j["metadata"].get("creationTimestamp",""), reverse=True)[:5]
+    return dict(clusters=records, inventory=normalized_inventory(records, summary),
+                jobs=active, recent=recent)
+
+
+@app.get("/api/clusters/overview")
+def cluster_overview():
+    user = require_clusters()
+    return render_template("_clusters_list.html", **cluster_data(user), quota=kube.quota_for(user),
+                           user=user, admin=is_admin(user), csrf=csrf_token())
+
+
+def operation_received(job_id):
+    snapshots.invalidate()
+    if request.headers.get("X-Factory-Action") == "1":
+        return {"job":job_id, "message":"Request queued"}, 202
+    return redirect(f"/jobs/{job_id}", code=303)
+
+
 def clusters_workspace(active: str):
     """Clusters, New build and How it works as sub-tabs of one page.
 
@@ -353,7 +397,7 @@ def clusters_workspace(active: str):
     kube.reconcile()
     records = visible_records(user)
     return page("clusters.html", tabs=list(CLUSTER_TABS), active=active, nav="clusters",
-                clusters=records, inventory=normalized_inventory(records), jobs=kube.active_jobs(),
+                clusters=records, inventory=normalized_inventory(records), jobs=visible_jobs(user, kube.active_jobs()),
                 quota=kube.quota_for(user), profiles=kube.visible_profiles(is_admin(user)),
                 versions=kube.versions())
 
@@ -400,7 +444,7 @@ def update_cluster_ttl(profile: str):
         job_id = kube.submit("ttl", payload, user, client_ip())
     except ValueError as exc:
         abort(409, str(exc))
-    return redirect(f"/jobs/{job_id}", code=303)
+    return operation_received(job_id)
 
 
 @app.post("/build")
@@ -477,7 +521,7 @@ def build():
         job_id = kube.submit("create", request_data, user, client_ip())
     except ValueError as exc:
         abort(409, str(exc))
-    return redirect(f"/jobs/{job_id}", code=303)
+    return operation_received(job_id)
 
 
 @app.post("/clusters/<profile>/delete")
@@ -496,7 +540,7 @@ def delete_cluster(profile: str):
         job_id = kube.submit("delete", payload, user, client_ip())
     except ValueError as exc:
         abort(409, str(exc))
-    return redirect(f"/jobs/{job_id}", code=303)
+    return operation_received(job_id)
 
 
 @app.post("/clusters/delete-all")
@@ -524,6 +568,9 @@ def delete_all_clusters():
             queued += 1
         except ValueError:
             skipped += 1
+    snapshots.invalidate()
+    if request.headers.get("X-Factory-Action") == "1":
+        return {"message":f"{queued} decommissions queued · {skipped} skipped"}, 202
     return redirect(f"/clusters?bulk_queued={queued}&bulk_skipped={skipped}", code=303)
 
 
@@ -575,10 +622,18 @@ def job_log_download(job_id: str):
 
 @app.get("/api/live/<topic>")
 def report_stream(topic):
-    require_admin()
+    previous = request.headers.get("Last-Event-ID") or None
+    if topic == "clusters":
+        user = require_clusters()
+        return live.stream(lambda: live.sampled(lambda: cluster_data(user), previous), live.REPORT_SLOTS)
+    if topic == "edge":
+        require_security()
+    else:
+        require_admin()
+    if topic == "certificates":
+        return live.stream(lambda: live.sampled(certificate_revision.get, previous), live.REPORT_SLOTS)
     if topic not in live.CHANNELS.values():
         abort(404)
-    previous = request.headers.get("Last-Event-ID") or None
     return live.stream(lambda: live.reports.events(topic, previous), live.REPORT_SLOTS)
 
 

@@ -66,6 +66,7 @@ def publish(data):
         with db.cursor().copy("COPY software_versions FROM STDIN") as copy:
             for row in rows:
                 copy.write_row((sid,*row))
+        db.execute("NOTIFY factory_software")
     print('Saved snapshot',sid,len(rows),'versions',issues)
 
 def dashboard(args):
