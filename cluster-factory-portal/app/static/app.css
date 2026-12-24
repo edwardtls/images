@@ -33,3 +33,7 @@
 .live-state:before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:#df9834}
 .live-state.connected{background:color-mix(in srgb,#38ae90 14%,transparent)}
 .live-state.connected:before{background:#38ae90}
+#operation-result:not([hidden]){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.8rem;margin:1rem 0;padding:1rem;border-radius:10px}
+#operation-result a{font-weight:700}
+#operation-confirm{max-width:min(32rem,92vw)}
+#operation-confirm .actions{justify-content:flex-end;flex-wrap:wrap}

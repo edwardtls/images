@@ -1,6 +1,6 @@
 // EventSource carries invalidations only. Reload through the existing authorized reads.
 window.watchReport = (topic, refresh, pane) => {
-  const badge = document.querySelector("[data-live]");
+  const badge = pane?.querySelector("[data-live]") || document.querySelector("[data-live]");
   let source, last=0, retryAt=0, online=false, pending=false, running=false, renewing=false;
   const visible = ()=>!document.hidden && !pane?.hidden;
   function show(text, ok=false) {

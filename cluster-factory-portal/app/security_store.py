@@ -131,6 +131,7 @@ def collect() -> dict:
                  event["authorization_present"], Jsonb(event)))
         connection.execute("DELETE FROM edge_findings WHERE event_at < now() - interval '5 years'")
         connection.execute("DELETE FROM mcp_findings WHERE event_at < now() - interval '5 years'")
+        connection.execute("NOTIFY factory_edge")
     return {"edge": len(edge.get("decisions", [])), "mcp": len(mcp_events)}
 
 

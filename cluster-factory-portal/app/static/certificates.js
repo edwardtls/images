@@ -1,4 +1,4 @@
-(() => {
+window.initCertificates = () => {
   const list = document.querySelector('#pki-list');
   if (!list) return;
   const rows = [...list.children];
@@ -19,4 +19,5 @@
   }
   document.querySelectorAll('.pki-tools > *').forEach(el => el.addEventListener('input', update));
   update();
-})();
+};
+window.initCertificates();

@@ -2,8 +2,10 @@
 {% set current = tabs|selectattr('id', 'equalto', active)|first %}
 {% block title %}{{ current.label }} · Factory{% endblock %}{% block content %}
 <section class="page-head"><div><div class="eyebrow">Disposable environments</div><h1>Clusters</h1><p>Build, track and decommission your Kubernetes and OpenShift clusters.</p></div></section>
-{{ subtabs("Cluster sections", tabs, active) }}
-{% if tabs|selectattr('id', 'equalto', 'list')|list %}{% call pane('list', active) %}{% include "_clusters_list.html" %}{% endcall %}
+{% include "_operation_receipt.html" %}{{ subtabs("Cluster sections", tabs, active) }}
+{% if tabs|selectattr('id', 'equalto', 'list')|list %}{% call pane('list', active) %}<span class="live-state" data-live role="status">Connecting…</span><div id="cluster-list">{% include "_clusters_list.html" %}</div>{% endcall %}
 {% call pane('build', active) %}{% include "_cluster_build.html" %}{% endcall %}{% endif %}
 {% call pane('howto', active) %}{% include "_howto.html" %}{% endcall %}
 {% endblock %}
+
+{% block scripts %}<script src="/static/operations.js?v={{ asset_version }}" defer></script>{% endblock %}

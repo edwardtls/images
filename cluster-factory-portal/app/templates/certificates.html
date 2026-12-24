@@ -11,7 +11,7 @@
   <a href="/security/software">Software inventory</a> <a href="/security/patches">Patch management</a>
   <a href="/security/certificates" class="active" aria-current="page">Certificates &amp; PKI</a>
 </nav>
-<div class="pki">
+<span class="live-state" data-live role="status">Connecting…</span><div class="pki">
 {% set i = inventory %}
 {% if not i %}<p role="alert">Certificate inventory unavailable. Check the Factory collector on Atlantis.</p>
 {% else %}
@@ -65,4 +65,4 @@
 {% endif %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/certificates.js?v={{ asset_version }}" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/certificates.js?v={{ asset_version }}" defer></script><script src="/static/inventory.js?v={{ asset_version }}" defer></script>{% endblock %}

@@ -10,7 +10,7 @@
 })();
 document.querySelectorAll('[data-dialog]').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.dialog).showModal()));
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-document.addEventListener('submit',e=>{const f=e.target.closest('[data-confirm]');if(f&&!confirm(f.dataset.confirm))e.preventDefault()});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-confirm]');if(f&&!f.hasAttribute('data-reviewed')&&!confirm(f.dataset.confirm))e.preventDefault()});
 
 const mcpTab=document.querySelector('[data-mcp-tab]');
 if(mcpTab){
@@ -33,7 +33,8 @@ if(mcpTab){
       setUnseen(seen!==cursor);
     }catch(_error){/* A telemetry outage must not disrupt the security page. */}
   };
-  check();setInterval(check,30000);
+  document.addEventListener("factory:security",check);
+  check();
 }
 const log=document.getElementById('log');
 if(log){
@@ -108,7 +109,8 @@ const initSecurityChart=(root=document)=>{
   };
   securityChart.addEventListener('pointermove',showPoint);securityChart.addEventListener('pointerdown',showPoint);
   securityChart.addEventListener('pointerleave',()=>{tooltip.hidden=true});
-  new ResizeObserver(draw).observe(securityChart);draw();
+  const observer=new ResizeObserver(draw);observer.observe(securityChart);draw();
+  return ()=>observer.disconnect();
 };
 
 const securityContent=document.getElementById('security-content');
@@ -122,14 +124,17 @@ if(securityContent){
     const active=link.dataset.view===view;link.classList.toggle('active',active);
     if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   });
-  const showPane=vulns=>{securityContent.hidden=vulns;windows.hidden=vulns;if(vulnsPane)vulnsPane.hidden=!vulns};
+  const edgeLive=document.getElementById("edge-live");
+  let revision=0, disconnect;
+  const showPane=vulns=>{edgeLive.hidden=vulns;securityContent.hidden=vulns;windows.hidden=vulns;if(vulnsPane)vulnsPane.hidden=!vulns};
   const openVulns=(path,{history=true}={})=>{
     if(!vulnsPane||!window.factoryVulns)return false;
-    showPane(true);markTab('vulns');
+    revision++;securityContent.removeAttribute("aria-busy");showPane(true);markTab('vulns');
     window.factoryVulns.open(path,{history});
     return true;
   };
-  const loadSecurity=async(view,range,{history=true}={})=>{
+  const loadSecurity=async(view,range,{history=true,background=false}={})=>{
+    const token=++revision;
     if(view==='vulns'&&openVulns('/security/vulnerabilities',{history}))return;
     showPane(false);
     securityContent.setAttribute('aria-busy','true');
@@ -137,7 +142,12 @@ if(securityContent){
       const query=new URLSearchParams({view,window:range});
       const response=await fetch(`/api/security/view?${query}`,{headers:{Accept:'text/html'},cache:'no-store'});
       if(!response.ok)throw new Error(`Security telemetry returned ${response.status}`);
-      securityContent.innerHTML=await response.text();
+      const html=await response.text();
+      if(token!==revision)return;
+      if(response.redirected)throw Error("Session ended");
+      if(background && securityContent.querySelector("details[open],form :focus"))return false;
+      disconnect?.();
+      securityContent.innerHTML=html;
       securityContent.dataset.view=view;securityContent.dataset.window=range;
       markTab(view);
       tabs.querySelectorAll('[data-security-nav]:not([data-view="vulns"])').forEach(link=>{
@@ -153,10 +163,10 @@ if(securityContent){
         if(marker&&marker.dataset.mcpLatest)localStorage.setItem('factory:mcp:last-seen',marker.dataset.mcpLatest);
         const dot=document.querySelector('.mcp-unseen-dot');if(dot)dot.hidden=true;
       }
-      initSecurityChart(securityContent);
+      disconnect=initSecurityChart(securityContent);
       if(history)window.history.pushState({view,range},'',`/security?${query}`);
-    }catch(error){const warning=document.createElement('section');warning.className='warning';const strong=document.createElement('strong');strong.textContent='Security telemetry is temporarily unavailable.';const detail=document.createElement('span');detail.textContent=error.message;warning.append(strong,detail);securityContent.replaceChildren(warning)}
-    finally{securityContent.removeAttribute('aria-busy')}
+    }catch(error){if(token!==revision)return;if(background)throw error;const warning=document.createElement('section');warning.className='warning';const strong=document.createElement('strong');strong.textContent='Security telemetry is temporarily unavailable.';const detail=document.createElement('span');detail.textContent=error.message;warning.append(strong,detail);securityContent.replaceChildren(warning)}
+    finally{if(token===revision)securityContent.removeAttribute('aria-busy')}
   };
   document.addEventListener('click',event=>{
     const link=event.target.closest('[data-security-nav]');if(!link)return;
@@ -167,7 +177,13 @@ if(securityContent){
     if(location.pathname.startsWith('/security/vulnerabilities')&&openVulns(location.pathname,{history:false}))return;
     const query=new URLSearchParams(location.search);loadSecurity(query.get('view')||'edge',query.get('window')||'today',{history:false});
   });
-  initSecurityChart(securityContent);
+  disconnect=initSecurityChart(securityContent);
+  window.watchReport("edge",async()=>{
+    if(securityContent.hasAttribute("aria-busy") || securityContent.querySelector("form :focus,details[open]"))return false;
+    const updated=await loadSecurity(securityContent.dataset.view,securityContent.dataset.window,{history:false,background:true});
+    document.dispatchEvent(new Event("factory:security"));
+    return updated;
+  },edgeLive);
 }
 
 // Sub-tabs (Clusters, Home network): every tab is a real link to its own URL,

@@ -10,7 +10,8 @@ from .security_store import _connect
 # Gunicorn runs 12 threads per worker. Reserve four for forms, probes and reads.
 JOB_SLOTS = threading.BoundedSemaphore(4)
 REPORT_SLOTS = threading.BoundedSemaphore(4)
-CHANNELS = {"factory_patches": "patches", "factory_vulnerabilities": "vulnerabilities"}
+CHANNELS = {"factory_edge": "edge", "factory_software": "software",
+            "factory_patches": "patches", "factory_vulnerabilities": "vulnerabilities"}
 LIFETIME = 120
 
 
@@ -46,8 +47,8 @@ class Reports:
             try:
                 with _connect() as db:
                     db.autocommit = True
-                    db.execute("LISTEN factory_patches")
-                    db.execute("LISTEN factory_vulnerabilities")
+                    for channel in CHANNELS:
+                        db.execute("LISTEN " + channel)
                     for topic in CHANNELS.values():
                         self.change(topic)
                     while True:
@@ -93,3 +94,43 @@ class Reports:
 
 
 reports = Reports()
+
+
+class Sample:
+    """Share reads between SSE subscribers without Kubernetes watch privileges."""
+    def __init__(self, read, ttl):
+        self.read, self.ttl = read, ttl
+        self.lock = threading.Lock()
+        self.until = 0
+
+    def get(self):
+        with self.lock:
+            if time.monotonic() >= self.until:
+                self.value = self.read()
+                self.until = time.monotonic() + self.ttl
+            return self.value
+
+    def invalidate(self):
+        self.until = 0
+
+
+def sampled(read, previous):
+    import hashlib
+    import json
+    stop = time.monotonic() + LIFETIME
+    yield "retry: 3000\n: connected\n\n"
+    while time.monotonic() < stop:
+        try:
+            revision = hashlib.sha256(json.dumps(read(), sort_keys=True).encode()).hexdigest()
+        except Exception:
+            logging.exception("Factory live snapshot unavailable")
+            yield 'event: offline\ndata: {}\n\n'
+            previous = None
+        else:
+            if revision != previous:
+                yield f'id: {revision}\nevent: changed\ndata: {{}}\n\n'
+                previous = revision
+            else:
+                yield 'event: heartbeat\ndata: {}\n\n'
+        time.sleep(12)
+    yield 'event: renew\ndata: {}\n\n'
