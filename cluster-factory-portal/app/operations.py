@@ -10,9 +10,9 @@ from authlib.jose import JsonWebToken
 from itsdangerous import URLSafeTimedSerializer, BadSignature
 from . import ai_control, ai_scheduler, ai_worker, kube, security
 
-ISSUER = "https://kc.apps.d00s.org/realms/d00s"
+ISSUER = "https://kc.apps.d00s.org/realms/d00s-internal"
 LOCK = threading.RLock()
-GRANTS = URLSafeTimedSerializer(os.environ.get("GRANT_KEY", os.urandom(48)), salt="factory-operations-v1")
+GRANTS = URLSafeTimedSerializer(os.environ.get("GRANT_KEY", os.urandom(48)), salt="factory-internal-operations-v2")
 JOB = r"factory-(?:create|ttl|delete)-[a-f0-9]{12}"
 POD = JOB + r"-[a-z0-9]{5}"
 
