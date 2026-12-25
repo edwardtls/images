@@ -32,7 +32,7 @@ from . import (certificates, ai_control, device_egress, device_egress_store, doc
                security_store, vulnerabilities)
 from .lifecycle import lifecycle_history
 from .security import (SessionExpired, can_manage_clusters, can_view_security, client_ip,
-                       csrf_token, current_user, groups, is_admin, owner_id,
+                       csrf_token, current_user, owner_allowed, is_admin, owner_id,
                        require_admin, require_clusters, require_security,
                        verify_csrf)
 
@@ -86,6 +86,9 @@ def enforce_host_and_form_type():
     allowed = {item.strip() for item in os.getenv("ALLOWED_HOSTS", "factory.apps.d00s.org").split(",")}
     if request.host.split(":", 1)[0] not in allowed:
         abort(400, "Invalid host")
+    if channel.WEB and session.get("user") and not owner_allowed(session["user"], os.environ["OIDC_ISSUER"]):
+        session.clear()
+        abort(403, "Factory is restricted to its owner")
     if channel.WEB and session.get("user") and not session.get("grant"):
         session.clear()
         return redirect("/login", code=303)
@@ -228,35 +231,23 @@ def landing():
     return page("landing.html", expired=request.args.get("expired") == "1")
 
 
-def oidc_redirect(*, registration: bool = False):
+def oidc_redirect():
     discovery = oidc_document("discovery")
     state = secrets.token_urlsafe(32); nonce = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(64)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     session["oidc"] = {"state": state, "nonce": nonce, "verifier": verifier,
-                       "created": int(time.time()), "flow": "registration" if registration else "login"}
+                       "created": int(time.time())}
     params = {"client_id": os.environ["OIDC_CLIENT_ID"], "response_type": "code",
               "redirect_uri": os.environ["OIDC_REDIRECT_URI"], "scope": "openid profile email groups",
               "state": state, "nonce": nonce, "code_challenge": challenge, "code_challenge_method": "S256"}
     endpoint = discovery["authorization_endpoint"]
-    if registration:
-        endpoint = os.environ["OIDC_ISSUER"].rstrip("/") + "/protocol/openid-connect/registrations"
     return redirect(endpoint + "?" + urllib.parse.urlencode(params), code=302)
 
 
 @app.get("/login")
 def login():
     return oidc_redirect()
-
-
-@app.get("/signup")
-def signup():
-    return oidc_redirect(registration=True)
-
-
-@app.get("/pending")
-def pending_access():
-    return page("pending.html")
 
 
 @app.get("/auth/callback")
@@ -298,17 +289,10 @@ def callback():
         app.logger.warning("OIDC ID token validation failed", exc_info=True)
         abort(401, "Identity token validation failed")
     user = dict(claims)
+    if not owner_allowed(user, claims["iss"]):
+        session.clear()
+        abort(403, "Factory is restricted to its owner")
     signed = channel.call("login", token=encoded, source_ip=client_ip()) if channel.WEB else {}
-    if os.getenv("OIDC_ADMIN_GROUP", "factory-admins") not in groups(user):
-        access = signed["access"] if channel.WEB else kube.ensure_access_request(
-            user,
-            client_ip(),
-            legacy_user=os.getenv("OIDC_USER_GROUP", "factory-users") in groups(user),
-        )
-        if not access.get("approved"):
-            session.clear()
-            return redirect("/pending", code=303)
-        user["access"] = {key: bool(access.get(key)) for key in ("approved", "clusters", "security")}
     session.clear()
     if channel.WEB:
         session["grant"] = signed["grant"]
@@ -1048,54 +1032,8 @@ def admin():
     audits.sort(key=lambda item: item.get("submitted_at", ""), reverse=True)
     blocks = kube.read_json_configmap("cluster-factory-security-status", "blocks.json",
                                       {"active": [], "history": []})
-    try:
-        access_users = kube.access_records()
-        access_error = None
-    except kube.KubeError:
-        app.logger.warning("Factory access review failed", exc_info=True)
-        access_users = []
-        access_error = "The Factory approval registry is temporarily unavailable"
     return page("admin.html", clusters=visible_records(user), audits=audits[:100],
-                lifecycles=lifecycle_history(audits)[:250], policy=kube.policy(),
-                inventory=kube.inventory(), blocks=blocks, access_users=access_users,
-                access_error=access_error,
-                pending_users=sum(1 for item in access_users if not item.get("approved")))
-
-
-@app.post("/admin/users/<resource_name>/access")
-def admin_user_access(resource_name: str):
-    administrator = require_admin(); values = form(); verify_csrf(values.get("csrf", ""))
-    try:
-        changed = kube.update_access_record(
-            resource_name,
-            approved=values.get("approved") == "on",
-            clusters=values.get("clusters") == "on",
-            security=values.get("security") == "on",
-            administrator=administrator,
-        )
-    except (ValueError, KeyError, json.JSONDecodeError):
-        abort(400, "Invalid Factory access record")
-    except kube.KubeError:
-        app.logger.warning("Factory access update failed", exc_info=True)
-        abort(502, "The Factory approval registry rejected the update")
-    app.logger.info("administrator %s updated Factory access for %s",
-                    administrator.get("preferred_username"), changed["username"])
-    return redirect("/admin?access=updated#access-control", code=303)
-
-
-@app.post("/admin/policy")
-def admin_policy():
-    require_admin(); values = form(); verify_csrf(values.get("csrf", "")); current = kube.policy()
-    try:
-        current["default_user_cluster_limit"] = max(1, min(int(values.get("default_limit", "1")), 10))
-        override = max(1, min(int(values.get("user_limit", "1")), 10))
-    except ValueError:
-        abort(400, "Quota values must be integers")
-    subject = values.get("user_sub", "").strip()
-    if subject:
-        current.setdefault("user_overrides", {})[subject] = override
-    kube.update_policy(current)
-    return redirect("/admin", code=303)
+                lifecycles=lifecycle_history(audits)[:250], inventory=kube.inventory(), blocks=blocks)
 
 
 @app.get("/security/software")
