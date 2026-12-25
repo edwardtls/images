@@ -686,7 +686,7 @@ def job_stream(job_id: str):
 
         yield 'event: renew\ndata: {}\n\n'
 
-    return live.stream(events, live.JOB_SLOTS)
+    return live.stream(stream_with_context(events), live.JOB_SLOTS)
 
 
 @app.get("/howto")

@@ -53,6 +53,13 @@ def _retry(namespace: str, cluster: str) -> str:
     return name
 
 
+def _database_items(resource):
+    if not os.getenv("GRANT_KEY"):
+        return _items(f"{CNPG}/{resource}")
+    return [obj for ns in ("factory","platform-databases","redeem")
+            for obj in _items(f"{CNPG}/namespaces/{ns}/{resource}")]
+
+
 def _backup_actions(now: dt.datetime | None = None) -> tuple[list[str], list[dict]]:
     """Check the Barman Cloud backups of every CNPG cluster.
 
@@ -63,10 +70,10 @@ def _backup_actions(now: dt.datetime | None = None) -> tuple[list[str], list[dic
     findings: list[str] = []
     actions: list[dict] = []
     by_cluster: dict[tuple[str, str], list[dict]] = {}
-    for backup in _items(f"{CNPG}/backups"):
+    for backup in _database_items("backups"):
         key = (backup["metadata"]["namespace"], backup.get("spec", {}).get("cluster", {}).get("name", ""))
         by_cluster.setdefault(key, []).append(backup)
-    for cluster in _items(f"{CNPG}/clusters"):
+    for cluster in _database_items("clusters"):
         namespace, name = cluster["metadata"]["namespace"], cluster["metadata"]["name"]
         status = cluster.get("status", {})
         archiving = next((c for c in status.get("conditions", []) if c.get("type") == "ContinuousArchiving"), None)

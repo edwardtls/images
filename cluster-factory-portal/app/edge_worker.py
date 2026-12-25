@@ -11,7 +11,10 @@ def allowed(parts):
     if parts in (["egress", "status"], ["ps5", "list"]):
         return True
     if len(parts) == 3 and parts[:2] == ["security", "delete"]:
-        return "%" not in parts[2] and str(ipaddress.ip_address(parts[2])) == parts[2]
+        try:
+            return "%" not in parts[2] and str(ipaddress.ip_address(parts[2])) == parts[2]
+        except ValueError:
+            return False
     if len(parts) == 4 and parts[:2] == ["egress", "set"]:
         return bool(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,31}", parts[2])) and parts[3] in ("on","off")
     if len(parts) == 3 and parts[0] == "ps5" and parts[1] in ("report", "generate"):
