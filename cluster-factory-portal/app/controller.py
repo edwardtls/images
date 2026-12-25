@@ -2,12 +2,15 @@
 
 import logging
 import time
+import threading
+from . import control_server
 
 from . import kube
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
+    threading.Thread(target=control_server.run,daemon=True).start()
     while True:
         try:
             kube.dispatch_pending()

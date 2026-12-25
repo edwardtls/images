@@ -10,13 +10,14 @@ from email.message import EmailMessage
 import json
 import os
 import smtplib
+import ssl
 import socket
 import time
 import urllib.error
 import urllib.request
 import uuid
 
-from . import ai_control, kube
+from . import ai_control, kube, channel
 
 CNPG = "/apis/postgresql.cnpg.io/v1"
 BACKUP_PLUGIN = "barman-cloud.cloudnative-pg.io"
@@ -53,6 +54,13 @@ def _retry(namespace: str, cluster: str) -> str:
     return name
 
 
+def _database_items(resource):
+    if not os.getenv("GRANT_KEY"):
+        return _items(f"{CNPG}/{resource}")
+    return [obj for ns in ("factory","platform-databases","redeem")
+            for obj in _items(f"{CNPG}/namespaces/{ns}/{resource}")]
+
+
 def _backup_actions(now: dt.datetime | None = None) -> tuple[list[str], list[dict]]:
     """Check the Barman Cloud backups of every CNPG cluster.
 
@@ -63,10 +71,10 @@ def _backup_actions(now: dt.datetime | None = None) -> tuple[list[str], list[dic
     findings: list[str] = []
     actions: list[dict] = []
     by_cluster: dict[tuple[str, str], list[dict]] = {}
-    for backup in _items(f"{CNPG}/backups"):
+    for backup in _database_items("backups"):
         key = (backup["metadata"]["namespace"], backup.get("spec", {}).get("cluster", {}).get("name", ""))
         by_cluster.setdefault(key, []).append(backup)
-    for cluster in _items(f"{CNPG}/clusters"):
+    for cluster in _database_items("clusters"):
         namespace, name = cluster["metadata"]["namespace"], cluster["metadata"]["name"]
         status = cluster.get("status", {})
         archiving = next((c for c in status.get("conditions", []) if c.get("type") == "ContinuousArchiving"), None)
@@ -86,7 +94,7 @@ def _backup_actions(now: dt.datetime | None = None) -> tuple[list[str], list[dic
             if not any(_phase(b) in BACKUP_ACTIVE for b in backups):
                 actions.append({"runbook": "retry-failed-backup", "target": f"{namespace}/{name}",
                                 "detail": _retry(namespace, name), "status": "started"})
-        if newest_success is not None:
+        if newest_success is not None and not os.getenv("GRANT_KEY"):
             for backup in backups:
                 if _phase(backup) == "failed" and _ts(backup["metadata"].get("creationTimestamp")) < newest_success:
                     backup_name = backup["metadata"]["name"]
@@ -183,7 +191,7 @@ def _email(subject: str, text: str) -> None:
     message["To"] = recipient
     message.set_content(text)
     with smtplib.SMTP(os.getenv("SMTP_HOST", "smtp.gmail.com"), int(os.getenv("SMTP_PORT", "587")), timeout=30) as smtp:
-        smtp.starttls()
+        smtp.starttls(context=ssl.create_default_context())
         smtp.login(username, password)
         smtp.send_message(message)
 
@@ -197,7 +205,7 @@ def main() -> None:
     try:
         health_findings, health = _health()
         findings.extend(health_findings)
-        backup_findings, backup_actions = _backup_actions()
+        backup_findings, backup_actions = channel.call("review-backups") if channel.ENABLED else _backup_actions()
         findings.extend(backup_findings)
         actions.extend(backup_actions)
         # The model is advisory; a slow or unavailable model must never hide deterministic repairs.
@@ -226,10 +234,13 @@ def main() -> None:
     except Exception as exc:
         last_run["email"] = f"failed: {type(exc).__name__}"
         findings.append(f"Email delivery failed: {type(exc).__name__}")
-    state = ai_control._write_state({"last_run": last_run, "current_job": None})
-    if state.get("mode") == "scan":
-        ai_control._scale(0)
-        ai_control._write_state({"mode": "off", "deadline": None, "current_job": None})
+    if channel.ENABLED:
+        channel.call("scan-complete", last_run=last_run)
+    else:
+        state = ai_control._write_state({"last_run": last_run, "current_job": None})
+        if state.get("mode") == "scan":
+            ai_control._scale(0)
+            ai_control._write_state({"mode": "off", "deadline": None, "current_job": None})
     if error:
         raise RuntimeError(error)
 

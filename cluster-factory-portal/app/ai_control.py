@@ -6,7 +6,7 @@ import datetime as dt
 import json
 import uuid
 
-from . import kube
+from . import kube, channel
 
 VALID_ACTIONS = {"status", "enable", "development", "stay", "scan", "stop"}
 STATE = "d00s-ai-state"
@@ -42,7 +42,7 @@ def _scale(replicas: int) -> None:
 
 
 def _jobs() -> list[dict]:
-    return kube.api("GET", kube.ns_path("jobs", group="apis/batch/v1"),
+    return kube.api("GET", f"/apis/batch/v1/namespaces/{kube.NAMESPACE}/jobs",
                     query={"labelSelector": AI_SELECTOR}).get("items", [])
 
 
@@ -60,7 +60,7 @@ def _create_worker(reason: str) -> str:
         "metadata": {"name": name, "namespace": kube.NAMESPACE, "labels": labels},
         "spec": template["spec"]["jobTemplate"]["spec"],
     }
-    kube.api("POST", kube.ns_path("jobs", group="apis/batch/v1"), body)
+    kube.api("POST", f"/apis/batch/v1/namespaces/{kube.NAMESPACE}/jobs", body)
     return name
 
 
@@ -76,7 +76,7 @@ def start(mode: str, hours: int | None, run_scan: bool) -> dict:
 def stop() -> dict:
     for job in _active_jobs():
         name = job["metadata"]["name"]
-        kube.api("DELETE", kube.ns_path("jobs", name, "apis/batch/v1"),
+        kube.api("DELETE", f"/apis/batch/v1/namespaces/{kube.NAMESPACE}/jobs/{name}",
                  {"propagationPolicy": "Background"})
     _scale(0)
     _write_state({"mode": "off", "deadline": None, "extensions": 0, "current_job": None})
@@ -103,6 +103,8 @@ def status() -> dict:
 
 
 def command(action: str) -> dict:
+    if channel.WEB:
+        return channel.call("ai",action=action)
     if action not in VALID_ACTIONS:
         raise ValueError("invalid AI control action")
     if action == "status":

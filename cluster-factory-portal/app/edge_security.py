@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from . import channel
 import os
 import subprocess
 
@@ -21,6 +22,8 @@ def ssh_command(*parts: str) -> list[str]:
 
 
 def _command(*parts: str) -> dict:
+    if channel.WEB:
+        return channel.call("edge",parts=parts)
     result = subprocess.run(ssh_command(*parts), check=True, capture_output=True, text=True, timeout=20)
     document = json.loads(result.stdout)
     if not isinstance(document, dict):

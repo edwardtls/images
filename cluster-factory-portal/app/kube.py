@@ -13,6 +13,9 @@ import uuid
 from typing import Any
 
 import yaml
+from . import channel
+import base64
+EXECUTION=os.getenv("FACTORY_EXECUTION","factory")
 
 NAMESPACE = os.getenv("POD_NAMESPACE", "factory")
 WORKER_IMAGE = os.environ["WORKER_IMAGE"]
@@ -35,6 +38,10 @@ class KubeError(RuntimeError):
 
 def api(method: str, path: str, payload: Any = None, query: dict | None = None,
         content_type="application/json") -> Any:
+    if channel.WEB:
+        if method!="GET":
+            raise PermissionError("web cannot modify Kubernetes")
+        return channel.call("read",path=path,query=query)
     if query:
         path += "?" + urllib.parse.urlencode(query)
     data = json.dumps(payload).encode() if payload is not None else None
@@ -52,7 +59,8 @@ def api(method: str, path: str, payload: Any = None, query: dict | None = None,
 
 
 def ns_path(resource: str, name: str | None = None, group="api/v1") -> str:
-    path = f"/{group}/namespaces/{urllib.parse.quote(NAMESPACE)}/{resource}"
+    ns = EXECUTION if resource in ("jobs","pods") else NAMESPACE
+    path = f"/{group}/namespaces/{urllib.parse.quote(ns)}/{resource}"
     return path + (f"/{urllib.parse.quote(name)}" if name else "")
 
 
@@ -231,6 +239,8 @@ def ensure_access_request(user: dict, source_ip: str, *, legacy_user: bool = Fal
 
 def update_access_record(resource_name: str, *, approved: bool, clusters: bool,
                          security: bool, administrator: dict) -> dict:
+    if channel.WEB:
+        return channel.call("access", resource_name=resource_name,approved=approved,clusters=clusters,security=security)
     if not ACCESS_RESOURCE_RE.fullmatch(resource_name):
         raise ValueError("Invalid access record identifier")
     configmap = api("GET", ns_path("configmaps", resource_name))
@@ -320,6 +330,8 @@ def patch_audit(job_id: str, changes: dict) -> None:
 
 
 def submit(action: str, request_data: dict, user: dict, source_ip: str) -> str:
+    if channel.WEB:
+        return channel.call("submit",action=action,data=request_data,source_ip=source_ip)
     profile = request_data["profile"]; job_id = uuid.uuid4().hex[:12]; claim_profile(profile, job_id)
     try:
         spec_name = f"factory-request-{job_id}"; owner = hashlib.sha256(user["sub"].encode()).hexdigest()[:20]
@@ -345,6 +357,10 @@ def pending_operation(configmap: dict) -> dict:
     labels_map["app.kubernetes.io/name"] = "cluster-factory-job"
     return {"apiVersion": "factory.d00s.org/v1", "kind": "PendingFactoryRequest",
             "metadata": {"name": configmap["metadata"]["name"], "labels": labels_map}, "status": {}}
+
+
+def config_bytes(request_data):
+    return yaml.safe_dump({"cluster_request":request_data},sort_keys=False).encode()
 
 
 def dispatch_pending() -> None:
@@ -398,11 +414,18 @@ def dispatch_pending() -> None:
                         {"name": "ssh-config", "configMap": {"name": SSH_CONFIG, "defaultMode": 292}},
                         {"name": "tmp", "emptyDir": {"sizeLimit": "64Mi"}}]}
             job = {"apiVersion": "batch/v1", "kind": "Job",
-            "metadata": {"name": f"factory-{action}-{job_id}", "namespace": NAMESPACE, "labels": job_labels,
+            "metadata": {"name": f"factory-{action}-{job_id}", "namespace": EXECUTION, "labels": job_labels,
                          "annotations": {"factory.d00s.org/owner-name": metadata.get("annotations", {}).get(
                              "factory.d00s.org/owner-name", "unknown")}},
             "spec": {"backoffLimit": 0, "activeDeadlineSeconds": 10800, "ttlSecondsAfterFinished": 604800,
                      "template": {"metadata": {"labels": job_labels}, "spec": pod_spec}}}
+            if EXECUTION != NAMESPACE:
+                # The execution namespace has no access to the request store.
+                # Transfer only the validated non-secret cluster specification.
+                container["env"].append({"name":"FACTORY_SPEC","value":base64.b64encode(
+                    config_bytes(request_data)).decode("ascii")})
+                container["volumeMounts"] = [v for v in container["volumeMounts"] if v["name"]!="request"]
+                pod_spec["volumes"] = [v for v in pod_spec["volumes"] if v["name"]!="request"]
             try:
                 api("POST", ns_path("jobs", group="apis/batch/v1"), job)
             except KubeError as exc:
@@ -462,13 +485,17 @@ def pod_log_request(name: str):
 
 
 def pod_log(name: str) -> str:
+    if channel.WEB:
+        return channel.call("log",name=name)
     req = pod_log_request(name)
     with urllib.request.urlopen(req, timeout=45, context=ssl.create_default_context(cafile=CA_PATH)) as response:
         return response.read().decode(errors="replace")
 
 
 def pod_log_chunks(name: str, chunk_size: int = 65536):
-    """Stream an unabridged pod log without buffering it in portal memory."""
+    if channel.WEB:
+        yield pod_log(name).encode()
+        return
     req = pod_log_request(name)
     with urllib.request.urlopen(req, timeout=45, context=ssl.create_default_context(cafile=CA_PATH)) as response:
         while chunk := response.read(chunk_size):
@@ -547,5 +574,7 @@ def reconcile() -> None:
 
 
 def update_policy(payload: dict) -> None:
+    if channel.WEB:
+        return channel.call("quota",policy=payload)
     api("PATCH", ns_path("configmaps", "cluster-factory-portal-policy"),
         {"data": {"policy.json": json.dumps(payload, sort_keys=True)}}, content_type="application/merge-patch+json")

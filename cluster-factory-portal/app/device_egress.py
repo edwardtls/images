@@ -17,6 +17,8 @@ DEVICE_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 
 
 def _run(*parts: str) -> dict:
+    if edge_security.channel.WEB:
+        return edge_security._command("egress",*parts)
     result = subprocess.run(edge_security.ssh_command("egress", *parts), check=True,
                             capture_output=True, text=True, timeout=60)
     document = json.loads(result.stdout)

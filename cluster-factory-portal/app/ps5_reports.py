@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from . import channel
 import re
 import subprocess
 from datetime import date
@@ -27,8 +28,14 @@ def _valid_date(value: str) -> bool:
     return True
 
 
+def execute(command, **kwargs):
+    if not channel.WEB:
+        return subprocess.run(command,**kwargs)
+    return subprocess.CompletedProcess([],0,json.dumps(channel.call("edge",parts=command[command.index("ps5"):])))
+
+
 def available() -> list[str]:
-    result = subprocess.run(
+    result = execute(
         edge_security.ssh_command("ps5", "list"),
         check=True,
         capture_output=True,
@@ -46,7 +53,7 @@ def available() -> list[str]:
 def generate(requested: str) -> None:
     if not _valid_date(requested):
         raise ValueError("invalid report date")
-    result = subprocess.run(
+    result = execute(
         edge_security.ssh_command("ps5", "generate", requested),
         check=True,
         capture_output=True,
@@ -61,7 +68,7 @@ def generate(requested: str) -> None:
 def report(requested: str = "latest") -> dict:
     if requested != "latest" and not _valid_date(requested):
         raise ValueError("invalid report date")
-    result = subprocess.run(
+    result = execute(
         edge_security.ssh_command("ps5", "report", requested),
         check=True,
         capture_output=True,
