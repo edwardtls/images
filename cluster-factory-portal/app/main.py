@@ -239,7 +239,7 @@ def oidc_redirect():
     session["oidc"] = {"state": state, "nonce": nonce, "verifier": verifier,
                        "created": int(time.time())}
     params = {"client_id": os.environ["OIDC_CLIENT_ID"], "response_type": "code",
-              "redirect_uri": os.environ["OIDC_REDIRECT_URI"], "scope": "openid profile email groups",
+              "redirect_uri": os.environ["OIDC_REDIRECT_URI"], "scope": "openid profile email",
               "state": state, "nonce": nonce, "code_challenge": challenge, "code_challenge_method": "S256"}
     endpoint = discovery["authorization_endpoint"]
     return redirect(endpoint + "?" + urllib.parse.urlencode(params), code=302)
