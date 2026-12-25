@@ -21,6 +21,16 @@ def groups(user: dict) -> set[str]:
     return {str(group).strip("/") for group in user.get("groups", [])}
 
 
+def owner_allowed(user: dict, issuer: str) -> bool:
+    """Bind the owner to the verified issuer and subject, even if groups change."""
+    sub = user.get("sub")
+    expected = os.getenv("FACTORY_OWNER_SHA256", "")
+    if not issuer or not isinstance(sub, str) or not sub or not is_admin(user):
+        return False
+    actual = hashlib.sha256((issuer + "\n" + sub).encode()).hexdigest()
+    return hmac.compare_digest(actual, expected)
+
+
 def current_user() -> dict:
     user = session.get("user")
     if not user:

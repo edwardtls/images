@@ -1,5 +1,4 @@
 """Typed operations for the controller. No shell, manifest or arbitrary API endpoints."""
-import datetime as dt
 import json
 import os
 import re
@@ -7,7 +6,6 @@ import ssl
 import threading
 import time
 import urllib.request
-import uuid
 from authlib.jose import JsonWebToken
 from itsdangerous import URLSafeTimedSerializer, BadSignature
 from . import ai_control, ai_scheduler, ai_worker, kube, security
@@ -35,13 +33,9 @@ def login(token, source_ip):
     claims.validate(leeway=30)
     check(claims.get("azp") == "cluster-factory-portal" and claims.get("typ") == "ID")
     user = {k:claims.get(k) for k in ("sub","preferred_username","groups","email")}
-    access = {}
-    if not security.is_admin(user):
-        access = kube.ensure_access_request(user, source_ip, legacy_user="factory-users" in security.groups(user))
-        if not access.get("approved"):
-            return {"access":access}
+    check(security.owner_allowed(user, claims["iss"]))
     user.pop("email", None)
-    return {"access":access, "grant":GRANTS.dumps(user)}
+    return {"grant": GRANTS.dumps(user)}
 
 
 def identity(grant):
@@ -49,9 +43,7 @@ def identity(grant):
         user = GRANTS.loads(grant, max_age=86400)
     except BadSignature:
         raise PermissionError() from None
-    if not security.is_admin(user):
-        user["access"] = kube.access_record(user["sub"]) or {}
-        check(user["access"].get("approved"))
+    check(security.owner_allowed(user, ISSUER))
     return user
 
 
@@ -196,19 +188,4 @@ def operations(client, op, args, grant):
     if op=="ai":
         with LOCK:
             return ai_control.command(args["action"])
-    if op=="access":
-        check(all(type(args[key]) is bool for key in ("approved","clusters","security")))
-        changed=kube.update_access_record(administrator=user,**args)
-        identifier=uuid.uuid4().hex[:12]
-        kube.audit(identifier, dict(schema=1, job_id=identifier,action="access-update",profile="identity",
-             owner_sub=user["sub"],owner=user["preferred_username"],target_sub=changed["subject"],
-             target_user=changed["username"],submitted_at=dt.datetime.now(dt.timezone.utc).isoformat(),
-             status="succeeded",entitlements={k:changed[k] for k in ("approved","clusters","security")}))
-        return changed
-    if op=="quota":
-        data=args['policy']
-        old=kube.policy()
-        check(all(type(v) is int and 1<=v<=10 for v in [data['default_user_cluster_limit'],*data.get('user_overrides',{}).values()]))
-        old.update(default_user_cluster_limit=data['default_user_cluster_limit'],user_overrides=data.get('user_overrides',{}))
-        return kube.update_policy(old)
     raise PermissionError()
