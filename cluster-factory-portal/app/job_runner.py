@@ -1,6 +1,7 @@
 """Short-lived worker: copy a sanitized request to Atlantis and run playbooks there."""
 
 import os
+import base64
 import subprocess
 import sys
 
@@ -23,7 +24,8 @@ def main() -> int:
     job_id = os.environ["FACTORY_JOB_ID"]
     profile = os.environ["FACTORY_PROFILE"]
     retain = os.getenv("FACTORY_RETAIN_DATA", "false") == "true"
-    request = open("/request/request.yaml", "rb").read()
+    request = (base64.b64decode(os.environ.pop("FACTORY_SPEC"),validate=True)
+               if "FACTORY_SPEC" in os.environ else open("/request/request.yaml","rb").read())
     ssh = ["ssh", "-p", "2200", "-i", private_key(), "-o", "BatchMode=yes",
            "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
            "-o", "UserKnownHostsFile=/ssh-config/known_hosts", "-o", "ConnectTimeout=15",

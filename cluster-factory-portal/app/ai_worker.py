@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 import uuid
 
-from . import ai_control, kube
+from . import ai_control, kube, channel
 
 CNPG = "/apis/postgresql.cnpg.io/v1"
 BACKUP_PLUGIN = "barman-cloud.cloudnative-pg.io"
@@ -86,7 +86,7 @@ def _backup_actions(now: dt.datetime | None = None) -> tuple[list[str], list[dic
             if not any(_phase(b) in BACKUP_ACTIVE for b in backups):
                 actions.append({"runbook": "retry-failed-backup", "target": f"{namespace}/{name}",
                                 "detail": _retry(namespace, name), "status": "started"})
-        if newest_success is not None:
+        if newest_success is not None and not os.getenv("GRANT_KEY"):
             for backup in backups:
                 if _phase(backup) == "failed" and _ts(backup["metadata"].get("creationTimestamp")) < newest_success:
                     backup_name = backup["metadata"]["name"]
@@ -197,7 +197,7 @@ def main() -> None:
     try:
         health_findings, health = _health()
         findings.extend(health_findings)
-        backup_findings, backup_actions = _backup_actions()
+        backup_findings, backup_actions = channel.call("review-backups") if channel.ENABLED else _backup_actions()
         findings.extend(backup_findings)
         actions.extend(backup_actions)
         # The model is advisory; a slow or unavailable model must never hide deterministic repairs.

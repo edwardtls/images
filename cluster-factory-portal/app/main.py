@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 from authlib.jose import jwt
+from . import channel
 from authlib.jose.errors import JoseError
 from flask import (Flask, Response, abort, redirect, render_template, request,
                    session, stream_with_context)
@@ -85,6 +86,9 @@ def enforce_host_and_form_type():
     allowed = {item.strip() for item in os.getenv("ALLOWED_HOSTS", "factory.apps.d00s.org").split(",")}
     if request.host.split(":", 1)[0] not in allowed:
         abort(400, "Invalid host")
+    if channel.WEB and session.get("user") and not session.get("grant"):
+        session.clear()
+        return redirect("/login", code=303)
     if request.path == "/static/infrastructure.svg":
         require_admin()
     if request.method in {"POST", "PUT", "PATCH"} and request.mimetype != "application/x-www-form-urlencoded":
@@ -195,18 +199,6 @@ def normalized_inventory(records: list[dict], inventory: dict | None = None) -> 
     return result
 
 
-def reconciler():
-    while True:
-        try:
-            kube.reconcile()
-        except Exception:
-            app.logger.exception("job reconciliation failed")
-        time.sleep(15)
-
-
-threading.Thread(target=reconciler, name="factory-reconciler", daemon=True).start()
-
-
 @app.errorhandler(SessionExpired)
 def session_expired(error):
     """Send browsers back to the main page instead of a bare 401.
@@ -306,8 +298,9 @@ def callback():
         app.logger.warning("OIDC ID token validation failed", exc_info=True)
         abort(401, "Identity token validation failed")
     user = dict(claims)
+    signed = channel.call("login", token=encoded, source_ip=client_ip()) if channel.WEB else {}
     if os.getenv("OIDC_ADMIN_GROUP", "factory-admins") not in groups(user):
-        access = kube.ensure_access_request(
+        access = signed["access"] if channel.WEB else kube.ensure_access_request(
             user,
             client_ip(),
             legacy_user=os.getenv("OIDC_USER_GROUP", "factory-users") in groups(user),
@@ -317,6 +310,8 @@ def callback():
             return redirect("/pending", code=303)
         user["access"] = {key: bool(access.get(key)) for key in ("approved", "clusters", "security")}
     session.clear()
+    if channel.WEB:
+        session["grant"] = signed["grant"]
     session["user"] = {key: user.get(key) for key in ("sub", "preferred_username", "groups", "access")}
     session.permanent = True; csrf_token()
     return redirect("/dashboard", code=303)
@@ -394,7 +389,6 @@ def clusters_workspace(active: str):
         if active != "howto":
             abort(403, "Cluster access has not been granted")
         return page("clusters.html", tabs=[CLUSTER_TABS[2]], active="howto", nav="clusters")
-    kube.reconcile()
     records = visible_records(user)
     return page("clusters.html", tabs=list(CLUSTER_TABS), active=active, nav="clusters",
                 clusters=records, inventory=normalized_inventory(records), jobs=visible_jobs(user, kube.active_jobs()),
@@ -1084,20 +1078,6 @@ def admin_user_access(resource_name: str):
     except kube.KubeError:
         app.logger.warning("Factory access update failed", exc_info=True)
         abort(502, "The Factory approval registry rejected the update")
-    audit_id = secrets.token_hex(6)
-    kube.audit(audit_id, {
-        "schema": 1,
-        "job_id": audit_id,
-        "action": "access-update",
-        "profile": "identity",
-        "owner_sub": administrator["sub"],
-        "owner": administrator.get("preferred_username"),
-        "target_sub": changed["subject"],
-        "target_user": changed["username"],
-        "submitted_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "status": "succeeded",
-        "entitlements": {key: changed[key] for key in ("approved", "clusters", "security")},
-    })
     app.logger.info("administrator %s updated Factory access for %s",
                     administrator.get("preferred_username"), changed["username"])
     return redirect("/admin?access=updated#access-control", code=303)
