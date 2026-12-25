@@ -161,9 +161,13 @@ def operations(client, op, args, grant):
     if client=="factory-remediator":
         if op=="scan-complete":
             with LOCK:
+                report = args["last_run"]
+                check(isinstance(report,dict) and report.get("state") in ("completed","failed"))
+                changes = {"last_run":report, "current_job":None}
                 if ai_control._state().get("mode")=="scan":
                     ai_control._scale(0)
-                    ai_control._write_state({"mode":"off","deadline":None,"current_job":None})
+                    changes.update(mode="off", deadline=None)
+                ai_control._write_state(changes)
                 return None
         check(op=="review-backups")
         with LOCK:

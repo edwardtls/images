@@ -10,6 +10,7 @@ from email.message import EmailMessage
 import json
 import os
 import smtplib
+import ssl
 import socket
 import time
 import urllib.error
@@ -190,7 +191,7 @@ def _email(subject: str, text: str) -> None:
     message["To"] = recipient
     message.set_content(text)
     with smtplib.SMTP(os.getenv("SMTP_HOST", "smtp.gmail.com"), int(os.getenv("SMTP_PORT", "587")), timeout=30) as smtp:
-        smtp.starttls()
+        smtp.starttls(context=ssl.create_default_context())
         smtp.login(username, password)
         smtp.send_message(message)
 
@@ -233,12 +234,13 @@ def main() -> None:
     except Exception as exc:
         last_run["email"] = f"failed: {type(exc).__name__}"
         findings.append(f"Email delivery failed: {type(exc).__name__}")
-    state = ai_control._write_state({"last_run": last_run, "current_job": None})
     if channel.ENABLED:
-        channel.call("scan-complete")
-    elif state.get("mode") == "scan":
-        ai_control._scale(0)
-        ai_control._write_state({"mode": "off", "deadline": None, "current_job": None})
+        channel.call("scan-complete", last_run=last_run)
+    else:
+        state = ai_control._write_state({"last_run": last_run, "current_job": None})
+        if state.get("mode") == "scan":
+            ai_control._scale(0)
+            ai_control._write_state({"mode": "off", "deadline": None, "current_job": None})
     if error:
         raise RuntimeError(error)
 

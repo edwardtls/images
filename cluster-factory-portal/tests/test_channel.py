@@ -30,3 +30,17 @@ class Isolation(unittest.TestCase):
             for op in ("delete","ttl","run"):
                 with self.assertRaises(PermissionError):
                     ops.submit(u,op,{"profile":"dev"},"")
+
+    def test_scheduler_delegates_delivery(self):
+        from app import ai_scheduler
+        with patch.object(channel, "ENABLED", True), patch.object(channel, "call", return_value=["subject","body"]), patch.object(ai_scheduler, "_email") as mail, patch("sys.argv",["schedule","enforce"]):
+            ai_scheduler.main()
+            mail.assert_called_once_with("subject","body")
+        with patch.object(ops.ai_control, "_state",return_value={"mode":"off"}):
+            self.assertIsNone(ai_scheduler.enforce())
+
+    def test_worker_cannot_set_mode(self):
+        report = {"state":"completed","mode":"stay"}
+        with patch.object(ops.ai_control,"_state",return_value={"mode":"daily"}), patch.object(ops.ai_control,"_write_state") as write:
+            ops.operations("factory-remediator","scan-complete",{"last_run":report},"")
+            write.assert_called_once_with({"last_run":report,"current_job":None})
