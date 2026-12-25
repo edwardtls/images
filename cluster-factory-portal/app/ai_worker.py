@@ -234,7 +234,9 @@ def main() -> None:
         last_run["email"] = f"failed: {type(exc).__name__}"
         findings.append(f"Email delivery failed: {type(exc).__name__}")
     state = ai_control._write_state({"last_run": last_run, "current_job": None})
-    if state.get("mode") == "scan":
+    if channel.ENABLED:
+        channel.call("scan-complete")
+    elif state.get("mode") == "scan":
         ai_control._scale(0)
         ai_control._write_state({"mode": "off", "deadline": None, "current_job": None})
     if error:

@@ -159,6 +159,12 @@ def operations(client, op, args, grant):
             return {"daily-start":ai_scheduler.daily_start, "hard-stop":ai_scheduler.hard_stop,
                     "enforce":ai_scheduler.enforce}[op]()
     if client=="factory-remediator":
+        if op=="scan-complete":
+            with LOCK:
+                if ai_control._state().get("mode")=="scan":
+                    ai_control._scale(0)
+                    ai_control._write_state({"mode":"off","deadline":None,"current_job":None})
+                return None
         check(op=="review-backups")
         with LOCK:
             return ai_worker._backup_actions()

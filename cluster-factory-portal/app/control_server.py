@@ -1,5 +1,6 @@
 """Small private controller API with rotating workload certificates."""
 import json
+import ssl
 import logging
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from . import channel, kube, operations
@@ -48,7 +49,11 @@ class Server(ThreadingHTTPServer):
 
     def finish_request(self,request,address):
         request.settimeout(8)
-        with channel.context(server=True).wrap_socket(request,server_side=True) as conn:
+        try:
+            conn=channel.context(server=True).wrap_socket(request,server_side=True)
+        except (ssl.SSLError, ConnectionError, TimeoutError):
+            return  # Includes TCP readiness probes.
+        with conn:
             Handler(conn,address,self)
 
 
