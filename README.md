@@ -19,14 +19,12 @@ manifest to promote a build; no mutable `latest` tag is deployed.
 Retired images are kept under [`archive/`](archive/README.md) and are not
 built.
 
-## Forgejo security derivative
+## Forgejo server
 
-`forgejo-security/` retains the pinned upstream rootless Forgejo application
-and updates security-fixed Alpine runtime packages that have not yet reached
-an upstream Forgejo image. It is rebuilt weekly and promoted only by immutable
-Harbor tag and digest. See
-[`forgejo-security/README.md`](forgejo-security/README.md) for its deliberately
-narrow scope and the vulnerabilities that still require an upstream rebuild.
+Use the official rootless Forgejo release pinned by digest in the infrastructure
+Helm values. The retired Alpine refresh image provided no additional application
+features. Its definition is retained in the archive for historical reference.
+The runner and backup tools have independent build requirements.
 
 ## Refoss/Tasmota power exporter
 
