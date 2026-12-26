@@ -11,7 +11,6 @@ on:
       - backstage-factory/**
       - mcp-honeypot/**
       - refoss-exporter/**
-      - forgejo-security/**
       - forgejo-backup/**
       - forgejo-runner/**
   schedule:
@@ -79,11 +78,6 @@ jobs:
             dockerfile: Dockerfile
             version: 2.0.1
             image: harbor.apps.d00s.org/d00s/refoss-exporter
-          - name: forgejo-security
-            context: forgejo-security
-            dockerfile: Dockerfile
-            version: 15.0.14
-            image: harbor.apps.d00s.org/d00s/forgejo
     steps:
       - name: Check out source from internal Forgejo
         shell: bash
