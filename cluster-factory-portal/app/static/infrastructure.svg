@@ -60,7 +60,7 @@
   <path class="alt" d="M295 787V825H1475V948"/><path class="alt" d="M1520 787V948"/>
   <a href="/docs/factory" class="click"><g><rect class="neutral" x="1230" y="958" width="495" height="112" rx="10"/><text class="label" x="1255" y="988">Per-profile public ingress</text><text class="tiny" x="1255" y="1012">*.apps.&lt;profile&gt;.d00s.org → Asguard SNI</text><text class="small" x="1255" y="1035">WireGuard → Atlantis high port → MetalLB .180</text><text class="micro" x="1255" y="1055">isolated subnet, VMIDs, firewall and DNS records</text></g></a>
   <a href="/docs/factory" class="click"><g><rect class="neutral" x="1230" y="1095" width="238" height="130" rx="10"/><text class="label" x="1253" y="1125">Cluster-local stack</text><text class="small" x="1253" y="1150">1/3/5 control planes</text><text class="small" x="1253" y="1173">1–6 workers · Traefik</text><text class="tiny" x="1253" y="1198">Argo · cert-manager · MetalLB</text></g></a>
-  <a href="/docs/registry" class="click"><g><rect class="neutral" x="1487" y="1095" width="238" height="130" rx="10"/><text class="label" x="1510" y="1125">Per-cluster GitOps</text><text class="small" x="1510" y="1150">Forgejo repository</text><text class="small" x="1510" y="1173">Argo sync + smoke app</text><text class="tiny" x="1510" y="1198">optional NFS/Ceph/monitoring</text></g></a>
+  <a href="/docs/registry" class="click"><g><rect class="neutral" x="1487" y="1095" width="238" height="130" rx="10"/><text class="label" x="1510" y="1125">Per-cluster GitOps</text><text class="small" x="1510" y="1150">Forgejo repository</text><text class="small" x="1510" y="1173">Argo sync + smoke app</text><text class="tiny" x="1510" y="1198">CephFS · optional RBD and monitoring</text></g></a>
 
   <rect class="infra" x="45" y="1300" width="1125" height="270" rx="18"/>
   <text class="eyebrow" x="70" y="1329">LAYER 4A · VIRTUALIZATION, COMPUTE AND BLOCK STORAGE</text>
@@ -69,7 +69,7 @@
 
   <rect class="data" x="1200" y="1300" width="555" height="270" rx="18"/>
   <text class="eyebrow" x="1225" y="1329">LAYER 4B · ATLANTA NAS AND SHARED DATA</text>
-  <a href="/docs/storage" class="click"><g><rect class="neutral" x="1230" y="1360" width="495" height="86" rx="10"/><text class="label" x="1255" y="1390">Atlanta · ASUSTOR NAS · 192.168.31.203</text><text class="small" x="1255" y="1414">NFS StorageClass · backups · shared volumes</text><text class="tiny" x="1255" y="1434">physical storage outside the Proxmox/Ceph fault domain</text><rect class="neutral" x="1230" y="1470" width="495" height="70" rx="10"/><text class="label" x="1255" y="1500">Versity S3 · TLS-only</text><text class="small" x="1255" y="1524">CNPG Barman Cloud: WAL + daily base backups, 30-day PITR</text></g></a>
+  <a href="/docs/storage" class="click"><g><rect class="neutral" x="1230" y="1360" width="495" height="86" rx="10"/><text class="label" x="1255" y="1390">Atlanta · ASUSTOR NAS · 192.168.31.203</text><text class="small" x="1255" y="1414">S3 backups · local media</text><text class="tiny" x="1255" y="1434">physical storage outside the Proxmox/Ceph fault domain</text><rect class="neutral" x="1230" y="1470" width="495" height="70" rx="10"/><text class="label" x="1255" y="1500">Versity S3 · TLS-only</text><text class="small" x="1255" y="1524">CNPG Barman Cloud: WAL + daily base backups, 30-day PITR</text></g></a>
   <path class="storage" d="M1475 1300V1278H1080V1228"/><path class="storage" d="M1475 1300V1278H1450V1235"/>
 
   <rect class="layer" x="45" y="1590" width="1710" height="44" rx="10"/>

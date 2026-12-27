@@ -465,7 +465,7 @@ def build():
     if control_planes not in {1, 3, 5} or workers not in {1, 2, 3, 4, 5, 6}:
         abort(400, "Requested topology is outside the supported range")
     if openshift:
-        error = kube.openshift_request_error(control_planes, workers, values.get("storage", "nfs"), ttl_hours)
+        error = kube.openshift_request_error(control_planes, workers, values.get("storage", "cephfs"), ttl_hours)
         if error:
             abort(400, error)
         selected_versions.pop("rke2", None)
@@ -488,12 +488,12 @@ def build():
         "containerd_version": selected_versions.pop("containerd"),
         "argo_chart_version": selected_versions.pop("argocd_chart"),
         "topology": {"control_planes": control_planes, "workers": workers},
-        "storage": {"mode": values.get("storage", "nfs")},
+        "storage": {"mode": values.get("storage", "cephfs")},
         "addons": {"monitoring": values.get("monitoring") == "on",
                    "metrics_server": values.get("metrics_server") == "on", "test_nginx": True},
         "lifecycle": {"ttl": ttl, "retain_data_on_expiry": False},
         "versions": selected_versions, "failure_policy": "rollback"}
-    if request_data["storage"]["mode"] not in {"nfs", "ceph", "both"}:
+    if request_data["storage"]["mode"] not in {"cephfs", "nfs", "ceph", "both"}:
         abort(400, "Invalid storage selection")
     try:
         job_id = kube.submit("create", request_data, user, client_ip())

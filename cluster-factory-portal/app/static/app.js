@@ -245,7 +245,7 @@ if(securityContent){
     rke2:{logo:'rancher',alt:'Rancher logo',kicker:'Rancher / RKE2',title:'Build a Rancher cluster',badge:'RKE2',summary:'A hardened RKE2 foundation with Rancher Manager and GitOps.',topology:'Choose 1, 3 or 5 RKE2 server nodes and 3–6 workers.',services:'RKE2 includes Kubernetes and Metrics Server. The Factory adds Rancher Manager, Argo CD, ingress, certificates and storage.'},
     openshift:{logo:'openshift',alt:'Red Hat OpenShift logo',kicker:'Red Hat OpenShift',title:'Build an OpenShift cluster',badge:'OCP',summary:'An opinionated OpenShift platform using its native GitOps and monitoring operators.',topology:'Choose 3 control planes and 2–6 workers, or the compact 1-control-plane/2-worker shape.',services:'OpenShift GitOps, cluster monitoring, ingress and core platform services are supplied by OpenShift.'}
   };
-  let previousPlatform='';let storedStorage='nfs';
+  let previousPlatform='';let storedStorage='cephfs';
   const assetVersion=encodeURIComponent(form.dataset.assetVersion||'dev');
   const check=(name,value)=>{const input=form.querySelector(`input[name="${name}"][value="${value}"]`);if(input)input.checked=true};
   const availability=(input,available)=>{input.disabled=!available;input.closest('.choice-box')?.classList.toggle('unavailable',!available)};
@@ -269,12 +269,12 @@ if(securityContent){
     if(!current||current.disabled)check('workers',platform==='openshift'&&selectedCp===1?'2':'3');
   };
   const updateVersions=(platform)=>{
-    const selectedStorage=storage?.value||'nfs';
+    const selectedStorage=storage?.value||'cephfs';
     const visible=new Set(platform==='openshift'?['openshift']:
       platform==='rke2'?['rke2','rancher_chart','argocd_chart']:
       ['kubernetes','containerd','calico','argocd_chart','metallb_chart','traefik_chart','cert_manager_chart']);
     if(platform!=='openshift'){
-      if(selectedStorage==='nfs'||selectedStorage==='both')visible.add('nfs_provisioner_chart');
+      visible.add('cephfs_chart');
       if(selectedStorage==='ceph'||selectedStorage==='both')visible.add('ceph_csi');
       if(platform==='kubernetes'&&metrics?.checked)visible.add('metrics_server_chart');
       if(monitoring?.checked)visible.add('kube_prometheus_stack_chart');

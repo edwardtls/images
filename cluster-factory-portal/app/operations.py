@@ -87,7 +87,7 @@ def submit(user, action, data, source_ip):
         cp,workers = data["topology"]["control_planes"],data["topology"]["workers"]
         check(type(cp) is int and type(workers) is int and cp in (1,3,5) and 1<=workers<=6)
         mode = data["storage"]["mode"]
-        check(mode in ("nfs","ceph","both"))
+        check(mode in ("cephfs","nfs","ceph","both"))
         addons = data["addons"]
         check(set(addons)=={"test_nginx","metrics_server","monitoring"} and all(type(x) is bool for x in addons.values()))
         check(data["failure_policy"]=="rollback" and set(data["lifecycle"])=={"ttl","retain_data_on_expiry"}
