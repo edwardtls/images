@@ -27,8 +27,8 @@
   </div>
   <div class="form-grid platform-basics">
     <label>Profile<select name="profile" required data-build-profile>{% for name,p in profiles.items() %}{% set platform = p.platform|default('kubernetes') %}<option value="{{ name }}" data-platform="{{ platform }}">{{ name|upper }} · {{ 'OpenShift' if platform == 'openshift' else ('Rancher / RKE2' if platform == 'rke2' else 'Vanilla Kubernetes') }} · {{ p.domain }}</option>{% endfor %}</select><small data-platform-note>Choose where and how the disposable cluster is built.</small></label>
-    <label data-storage-control>Storage<select name="storage" data-build-storage><option value="nfs">NFS</option><option value="ceph">Ceph RBD</option><option value="both">NFS + Ceph RBD</option></select><small data-storage-note>Select one or both storage backends.</small></label>
-    <div class="platform-fixed" data-openshift-only hidden><span>Storage</span><strong>Ceph RBD</strong><small>Required by the OpenShift build profile.</small></div>
+    <label data-storage-control>Storage<select name="storage" data-build-storage><option value="cephfs">CephFS</option><option value="ceph" hidden>CephFS + RBD</option><option value="both">CephFS + RBD</option></select><small data-storage-note>CephFS provides shared files. Add RBD for block storage.</small></label>
+    <div class="platform-fixed" data-openshift-only hidden><span>Storage</span><strong>CephFS + RBD</strong><small>Required by the OpenShift build profile.</small></div>
     <label>TTL<input name="ttl" value="24h" pattern="[1-9][0-9]*[hdw]" required><small>Examples: 8h, 3d, 2w</small></label>
   </div>
 </fieldset>
