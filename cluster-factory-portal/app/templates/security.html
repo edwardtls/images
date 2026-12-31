@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}{{ 'Vulnerabilities' if view == 'vulns' else 'Security' }} · Factory{% endblock %}{% block content %}
 <section class="page-head"><div><div class="eyebrow">Distributed security telemetry</div><h1>Security activity</h1><p>Five-year, database-backed edge and MCP honeypot evidence{% if admin %}, and the software and vulnerabilities on every system{% endif %}.</p></div></section>
 <nav class="security-tabs" aria-label="Security views" data-security-tabs>
-  <a href="/security?view=edge&amp;window={{ window }}" data-security-nav data-view="edge" class="{{ 'active' if view == 'edge' else '' }}"{% if view == 'edge' %} aria-current="page"{% endif %}>Edge defence</a>
+  <a href="/security?view=edge&amp;window={{ window }}" data-security-nav data-view="edge" class="{{ 'active' if view == 'edge' else '' }}"{% if view == 'edge' %} aria-current="page"{% endif %}>Edge defence</a><a href="/security/ssh">SSH honeypot</a>
   {% if admin %}<a href="/security?view=mcp&amp;window={{ window }}" data-security-nav data-view="mcp" data-mcp-tab class="{{ 'active' if view == 'mcp' else '' }}"{% if view == 'mcp' %} aria-current="page" data-mcp-active{% endif %}>MCP honeypot<span class="mcp-unseen-dot" aria-hidden="true" hidden></span></a>
   <a href="/security/vulnerabilities" data-security-nav data-view="vulns" class="{{ 'active' if view == 'vulns' else '' }}"{% if view == 'vulns' %} aria-current="page"{% endif %}>Vulnerabilities</a>
   <a href="/security/software">Software inventory</a> <a href="/security/patches">Patch management</a>

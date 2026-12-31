@@ -14,7 +14,7 @@
 <section class="page-head"><div><div class="eyebrow">Security · Debian fleet</div><h1>Patch management</h1>
 <p>Hourly checks · One host at a time · Five minutes between installations</p></div>
 {% if h %}<a data-page href="/security/patches">← Fleet overview</a>{% else %}<form method="post">{{ action('check') }}<button {% if patch and patch.busy %}disabled{% endif %}>Check all now</button></form>{% endif %}</section>
-<nav class="security-tabs" aria-label="Security views"><a href="/security?view=edge">Edge defence</a><a href="/security?view=mcp">MCP honeypot</a>
+<nav class="security-tabs" aria-label="Security views"><a href="/security?view=edge">Edge defence</a><a href="/security?view=mcp">MCP honeypot</a><a href="/security/ssh">SSH honeypot</a>
 <a href="/security/vulnerabilities">Vulnerabilities</a><a href="/security/certificates">Certificates &amp; PKI</a><a href="/security/software">Software inventory</a>
 <a data-page class="active" aria-current="page" href="/security/patches">Patch management</a></nav>
 <div class="versions patches">

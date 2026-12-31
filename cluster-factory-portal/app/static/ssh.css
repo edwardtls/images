@@ -1,0 +1,19 @@
+#ssh .period,#ssh .attempt,#ssh .play{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0}
+#ssh .period{justify-content:space-between}
+#ssh input{width:min(100%,480px)}
+#ssh .stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--navy);color:white;border-radius:14px;padding:20px;gap:18px}
+#ssh .stats strong{display:block;color:var(--mint);font-size:32px}
+#ssh details{background:#fffefa;border:1px solid var(--line);border-radius:10px;margin:9px 0;overflow-wrap:anywhere}
+#ssh summary{display:grid;grid-template-columns:1.2fr 1.65fr 1fr 1fr 1fr 16px;align-items:center;gap:14px;padding:18px;cursor:pointer;font-weight:650}
+#ssh summary::after{content:'+';font-size:22px}
+#ssh details[open] summary::after{content:'−'}
+#ssh summary:hover,#ssh details[open] summary{background:#e2f5ee;border-radius:10px}
+#ssh small,#ssh .hint,#ssh .play span{display:block;font-size:13px;font-weight:400;color:#53656d;margin-top:5px}
+#ssh summary b{color:#08634b}
+#ssh .body{padding:0 20px 16px}
+#ssh .attempt code,#ssh ol code{white-space:pre-wrap;unicode-bidi:isolate}
+#ssh ol{padding:12px;background:var(--ink);color:#eaf1f3;border-radius:10px;line-height:1.6;max-height:60vh;overflow:auto}
+#ssh li:not([hidden]){display:grid;grid-template-columns:90px minmax(0,1fr);padding:5px}
+#ssh li time{color:var(--mint);font:13px monospace}
+#ssh [hidden]{display:none}
+@media(max-width:800px){#ssh summary,#ssh .stats{grid-template-columns:1fr 1fr}#ssh li:not([hidden]){grid-template-columns:1fr}#ssh input{font-size:16px}}

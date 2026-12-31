@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import json
-from . import live
+from . import live, cowrie
+import re
 import ipaddress
 import os
 import datetime as dt
@@ -870,6 +871,53 @@ def security_dashboard():
         partial = render_template(f"_security_{view}.html", status={}, error=str(exc)[:200],
                                   window=window, admin=is_admin(current_user()), csrf=csrf_token())
         return page("security.html", partial=partial, view=view, window=window, windows=windows), 503
+
+
+def cowrie_window(value):
+    try:
+        week = int(value)
+    except ValueError:
+        abort(400)
+    if not 0 <= week <= 52:
+        abort(400)
+    now = int(time.time())
+    end = now - week * cowrie.WEEK
+    return week, end - cowrie.WEEK, end, now
+
+
+@app.get("/security/ssh")
+def ssh_sessions():
+    require_admin()
+    week, start, end, now = cowrie_window(request.args.get("week", "0"))
+    try:
+        records = cowrie.sessions(start, end, now)
+    except Exception as exc:
+        app.logger.warning("Cowrie query failed (%s)", type(exc).__name__)
+        return page("ssh.html", records=[], week=week, unavailable=True), 503
+    return page("ssh.html", records=records, week=week,
+                start=dt.datetime.fromtimestamp(start, ZoneInfo("Europe/Amsterdam")),
+                end=dt.datetime.fromtimestamp(end, ZoneInfo("Europe/Amsterdam")))
+
+
+@app.post("/security/ssh/password")
+def ssh_password():
+    user = require_admin()
+    values = form()
+    verify_csrf(values.get("csrf", ""))
+    _, start, end, now = cowrie_window(values.get("week", "0"))
+    index = values.get("attempt", "")
+    if not re.fullmatch("[0-9]{1,4}", index):
+        abort(400)
+    host, sid = values.get("host", ""), values.get("sid", "")
+    try:
+        value = cowrie.password(host, sid, int(index), start-86400, min(now, end+86400))
+    except Exception:
+        abort(503)
+    if value is None:
+        abort(404)
+    app.logger.warning("Cowrie credential viewed owner=%s host=%s session=%s attempt=%s",
+                       owner_id(user), host, sid, index)
+    return {"value": value}
 
 
 @app.get("/security/mcp")

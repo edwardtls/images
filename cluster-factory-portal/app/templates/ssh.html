@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}SSH honeypot · Factory{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/ssh.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<section class="page-head"><div><div class="eyebrow">Security · Cowrie</div>
+<h1>SSH honeypot</h1><p>Interactive terminals recorded by the edge sensors. A terminal can also be opened by a bot.</p></div></section>
+<nav class="security-tabs" aria-label="Security views">
+<a href="/security?view=edge">Edge defence</a><a href="/security?view=mcp">MCP honeypot</a>
+<a class="active" aria-current="page" href="/security/ssh">SSH honeypot</a>
+<a href="/security/vulnerabilities">Vulnerabilities</a><a href="/security/software">Software inventory</a>
+<a href="/security/patches">Patch management</a><a href="/security/certificates">Certificates &amp; PKI</a></nav>
+<section id="ssh" data-week="{{ week }}" data-token="{{ csrf }}">
+<div class="period">{% if week < 52 %}<a href="?week={{ week+1 }}">← Earlier week</a>{% endif %}
+{% if start %}<strong>{{ start.strftime('%d %b %Y') }} – {{ end.strftime('%d %b %Y · %H:%M %Z') }}</strong>{% endif %}
+{% if week %}<a href="?week={{ week-1 }}">Later week →</a><a href="?week=0">Latest</a>{% else %}<a href="?week=0">Refresh</a>{% endif %}</div>
+{% if unavailable %}<p role="alert">Could not load a complete week of evidence. Try again or check Loki availability and query limits.</p>
+{% elif not records %}<p class="empty">No interactive sessions found in this window. Older logs may have expired in Loki.</p>
+{% else %}
+<div class="stats">{% for title, value in [('Sessions', records|length),('Source IPs', records|map(attribute='ip')|unique|list|length),('Sensors', records|map(attribute='host')|unique|list|length),('Commands', records|map(attribute='commands')|map('length')|sum)] %}
+<div><span>{{ title }}</span><strong>{{ value }}</strong></div>{% endfor %}</div>
+<div class="period"><input type="search" aria-label="Filter sessions" placeholder="Search IP, country, sensor, username or command"><span role="status"></span></div>
+<p class="hint">Times use Loki receipt in Amsterdam. Country codes describe source IPs. Durations include idle time. Open a row for the command timeline and login attempts.</p>
+{% for s in records %}
+<details id="ssh-{{ s.host }}-{{ s.sid }}" data-host="{{ s.host }}" data-sid="{{ s.sid }}">
+<summary><span>{{ s.date.strftime('%d %b · %H:%M:%S') }}<small>{{ s.host }}</small></span>
+<span><b>{{ s.country }}</b> {{ s.ip }}<small>Source address</small></span>
+<span><bdi>{{ s.user }}</bdi><small>Accepted user</small></span>
+<span>{{ (s.seconds // 60)|int }}m {{ '%05.2f'|format(s.seconds % 60) }}s<small>{{ 'Closed' if s.closed else 'Observed · no close event' }}</small></span>
+<span>{{ s.commands|length }} commands<small>{{ s.logins|length }} login attempts</small></span></summary>
+<div class="body">
+<p><strong>{{ s.sid }}</strong> · Source port {{ s.port }} · {{ s.client }} · {{ s.terminal }}</p>
+<h3>Login attempts</h3>
+{% for login in s.logins %}
+<div class="attempt"><time>+{{ login.offset }}s</time><bdi>{{ login.user }}</bdi> {{ login.outcome }}
+{% if login.available %}<button type="button" class="secondary" data-attempt="{{ loop.index0 }}">Reveal password</button><code aria-live="polite"></code>{% else %}No password recorded{% endif %}</div>
+{% else %}No login events recorded.{% endfor %}
+<h3>Command timeline</h3>
+{% if s.commands %}
+<div class="play"><button type="button" data-play>Replay input</button> <span>Idle gaps capped at 2 seconds · Input only</span></div>
+<ol>{% for offset, command in s.commands %}<li data-time="{{ offset }}"><time>+{{ offset }}s</time><code dir="ltr">{{ command }}</code></li>{% endfor %}</ol>
+{% else %}<p>No commands recorded.</p>{% endif %}
+{% if s.evidence %}<h3>Files and forwarding</h3>{% for offset,kind,value in s.evidence %}<p>+{{ offset }}s · {{ kind }} · {{ value }}</p>{% endfor %}{% endif %}
+</div></details>
+{% endfor %}
+{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script defer src="/static/ssh.js?v={{ asset_version }}"></script>{% endblock %}
